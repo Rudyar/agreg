@@ -1,8 +1,8 @@
-*.js
-!jest.config.js
-*.d.ts
 node_modules
+dist
+*.tsbuildinfo
+.DS_Store
 
-# CDK asset staging directory
-.cdk.staging
+# CDK
 cdk.out
+.cdk.staging

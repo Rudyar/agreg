@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2025", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client"] // import.meta.env, asset imports (.svg, .css...)
+  },
+  "include": ["src", "vite.config.ts"]
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Shared rules for every package. Each package adds only its runtime
+  // (lib, types, jsx) and its include list.
+  // TS 7 defaults already cover: strict, esModuleInterop,
+  // noUncheckedSideEffectImports.
+  "compilerOptions": {
+    // Language & modules
+    "target": "es2025",
+    "module": "preserve", // implies moduleResolution: "bundler" -> no ".js" in imports
+    "moduleDetection": "force",
+    "resolveJsonModule": true,
+    "verbatimModuleSyntax": true, // forces `import type` for type-only imports
+    "isolatedModules": true, // required by esbuild / Vite / tsx (file-by-file transpile)
+    "erasableSyntaxOnly": true, // no enums/namespaces/param properties: plain JS + types
+
+    // Type-check only: esbuild (Lambda), Vite (web) and tsx (CDK) do the emit
+    "noEmit": true,
+
+    // Strictness beyond `strict`
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowUnreachableCode": false,
+    "forceConsistentCasingInFileNames": true,
+
+    // No ambient @types leak in by default: each package lists its own
+    "types": [],
+
+    "skipLibCheck": true
+  }
+}

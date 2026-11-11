@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../tsconfig.base.json",
+  // Runs in both the browser and Lambda: language lib only, no DOM, no Node types
+  "compilerOptions": {
+    "lib": ["es2025"]
+  },
+  "include": ["src"]
+}

@@ -6,3 +6,4 @@ dist
 # CDK
 cdk.out
 .cdk.staging
+.env

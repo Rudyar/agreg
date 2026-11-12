@@ -1,6 +1,21 @@
-import type { APIGatewayProxyHandlerV2 } from 'aws-lambda';
+import type { Context, Handler } from 'aws-lambda';
 
-export const handler: APIGatewayProxyHandlerV2 = async () => ({
-  statusCode: 200,
-  body: JSON.stringify({ status: 'ok' }),
-});
+type HealthCheckEvent = { name?: string };
+let invocations = 0;
+const initAt = new Date().toISOString();
+
+export const handler: Handler<HealthCheckEvent> = async (
+  event,
+  context: Context
+) => {
+  invocations += 1;
+  console.log({ msg: 'Health invoked', name: event.name, invocations });
+
+  return {
+    env: process.env['STAGE'],
+    requestId: context.awsRequestId,
+    initAt,
+    invocations,
+    remainingMs: context.getRemainingTimeInMillis()
+  };
+};

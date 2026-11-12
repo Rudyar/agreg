@@ -1,20 +1,27 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib/core';
-import { AgregStack } from '../lib/agreg-stack';
+import { HealthStack } from '../lib/health-stack';
+
+process.loadEnvFile('../.env');
 
 const app = new cdk.App();
-new AgregStack(app, 'AgregStack', {
-  /* If you don't specify 'env', this stack will be environment-agnostic.
-   * Account/Region-dependent features and context lookups will not work,
-   * but a single synthesized template can be deployed anywhere. */
 
-  /* Uncomment the next line to specialize this stack for the AWS Account
-   * and Region that are implied by the current CLI configuration. */
-  // env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION },
+const stage = app.node.tryGetContext('stage') ?? process.env['STAGE'] ?? 'test';
+if (!['dev', 'prod'].includes(stage)) {
+  throw new Error(`Invalid stage: ${stage}. Must be one of 'dev' or 'prod'.`);
+}
 
-  /* Uncomment the next line if you know exactly what Account and Region you
-   * want to deploy the stack to. */
-  // env: { account: '123456789012', region: 'us-east-1' },
+const env = {
+  account: process.env['CDK_DEFAULT_ACCOUNT'],
+  region: process.env['CDK_DEFAULT_REGION']
+};
+if (!env.account || !env.region) {
+  throw new Error(
+    'CDK_DEFAULT_ACCOUNT and CDK_DEFAULT_REGION environment variables must be set.'
+  );
+}
 
-  /* For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html */
+new HealthStack(app, `HealthStack-${stage}`, {
+  stage,
+  env
 });

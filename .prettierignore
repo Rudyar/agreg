@@ -1,0 +1,2 @@
+# Files in .gitignore are already ignored
+package-lock.json

@@ -16,8 +16,8 @@ export class HealthStack extends cdk.Stack {
     const { stage } = props;
     const fnName = `health-${stage}-agreg`;
 
-    const logGroups = new logs.LogGroup(this, `${fnName}-log-group`, {
-      logGroupName: `${fnName}-log-group`,
+    const logGroups = new logs.LogGroup(this, 'LogGroups', {
+      logGroupName: 'logGroups',
       retention:
         stage === 'dev'
           ? logs.RetentionDays.ONE_DAY
@@ -25,7 +25,7 @@ export class HealthStack extends cdk.Stack {
       removalPolicy: cdk.RemovalPolicy.DESTROY
     });
 
-    const fn = new NodejsFunction(this, fnName, {
+    const fn = new NodejsFunction(this, 'Fn', {
       functionName: fnName,
       entry: path.join(
         import.meta.dirname,

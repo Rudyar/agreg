@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 import * as cdk from 'aws-cdk-lib/core';
 import { HealthStack } from '../lib/health-stack';
+import { StorageStack } from '../lib/storage-stack';
+import { ApiStack } from '../lib/api-stack';
 
 process.loadEnvFile('../.env');
 
 const app = new cdk.App();
 
-const stage = app.node.tryGetContext('stage') ?? process.env['STAGE'] ?? 'test';
+const stage = app.node.tryGetContext('stage') ?? process.env['STAGE'];
 if (!['dev', 'prod'].includes(stage)) {
   throw new Error(`Invalid stage: ${stage}. Must be one of 'dev' or 'prod'.`);
 }
@@ -23,5 +25,16 @@ if (!env.account || !env.region) {
 
 new HealthStack(app, `HealthStack-${stage}`, {
   stage,
+  env
+});
+
+const storageStack = new StorageStack(app, `StorageStack-${stage}`, {
+  stage,
+  env
+});
+
+new ApiStack(app, `ApiStack-${stage}`, {
+  stage,
+  table: storageStack.table,
   env
 });

@@ -22,7 +22,7 @@ export class FeedRoutes extends Construct {
     const fnName = `feed-${stage}-agreg`;
 
     const logGroups = new logs.LogGroup(this, 'LogsGroup', {
-      logGroupName: 'logGroups',
+      logGroupName: `${fnName}-log-group`,
       retention:
         stage === 'dev'
           ? logs.RetentionDays.ONE_DAY

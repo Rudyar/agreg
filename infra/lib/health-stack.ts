@@ -17,7 +17,7 @@ export class HealthStack extends cdk.Stack {
     const fnName = `health-${stage}-agreg`;
 
     const logGroups = new logs.LogGroup(this, 'LogGroups', {
-      logGroupName: 'logGroups',
+      logGroupName: `${fnName}-log-group`,
       retention:
         stage === 'dev'
           ? logs.RetentionDays.ONE_DAY

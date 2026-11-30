@@ -4,7 +4,8 @@
   "compilerOptions": {
     "lib": ["es2025", "dom", "dom.iterable"],
     "jsx": "react-jsx",
-    "types": ["vite/client"] // import.meta.env, asset imports (.svg, .css...)
+    "types": ["vite/client", "node"], // import.meta.env, asset imports; node for vite.config.ts
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "vite.config.ts"]
 }

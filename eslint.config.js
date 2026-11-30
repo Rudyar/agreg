@@ -54,6 +54,12 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
 
+  // shadcn components export their variants next to the component
+  {
+    files: ['apps/web/src/components/ui/**'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+
   // Must stay last: turns off every rule that would fight with Prettier
   prettier,
 );

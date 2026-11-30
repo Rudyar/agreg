@@ -9,3 +9,4 @@ infra/cdk.out/
 .cdk.staging
 .env
 .env.local.json
+.env.local

@@ -45,8 +45,7 @@ export class FeedRoutes extends Construct {
       timeout: cdk.Duration.seconds(10),
       environment: {
         STAGE: stage,
-        TABLE_NAME: table.tableName,
-        ...(stage === 'dev' ? { DEV_USER_ID: 'test' } : {})
+        TABLE_NAME: table.tableName
       },
       bundling: { minify: true }
     });

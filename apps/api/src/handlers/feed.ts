@@ -1,34 +1,43 @@
-import type { APIGatewayProxyHandlerV2 } from 'aws-lambda';
+import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from 'aws-lambda';
 import type { FeedResponse } from '@agreg/shared';
 import { readFeedPage, type FeedKey } from '../repository/feed';
 
 const MAX_CURSOR_LENGTH = 512;
 
-export const handler: APIGatewayProxyHandlerV2 = async event => {
-  try {
-    const tableName = process.env['TABLE_NAME'];
-    const userId = process.env['DEV_USER_ID']; // TO CHANGE: Use Cognito identity in prod.
-    if (!tableName || !userId)
-      throw new Error('TABLE_NAME or DEV_USER_ID is not set');
+export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer =
+  async event => {
+    try {
+      const tableName = process.env['TABLE_NAME'];
+      const userId = event.requestContext.authorizer.jwt.claims[
+        'sub'
+      ] as string;
 
-    const cursorValue = event.queryStringParameters?.['cursor'];
-    const startKey = cursorValue
-      ? decodeCursor(cursorValue, userId)
-      : undefined;
-    if (cursorValue && !startKey)
-      return jsonReturn(400, { error: 'Invalid feed cursor.' });
+      if (!tableName) throw new Error('TABLE_NAME or User_ID not set');
 
-    const page = await readFeedPage(tableName, userId, startKey);
-    const body: FeedResponse = {
-      items: page.items,
-      nextCursor: page.nextKey ? encodeCursor(page.nextKey) : null
-    };
-    return jsonReturn(200, body);
-  } catch (error) {
-    console.error('feed-read failed', error);
-    return jsonReturn(500, { error: 'Internal error.' });
-  }
-};
+      if (!userId) {
+        return jsonReturn(401, { error: 'Unauthorized' });
+      }
+
+      console.log('API GW Request Id', event.requestContext.requestId);
+
+      const cursorValue = event.queryStringParameters?.['cursor'];
+      const startKey = cursorValue
+        ? decodeCursor(cursorValue, userId)
+        : undefined;
+      if (cursorValue && !startKey)
+        return jsonReturn(400, { error: 'Invalid feed cursor.' });
+
+      const page = await readFeedPage(tableName, userId, startKey);
+      const body: FeedResponse = {
+        items: page.items,
+        nextCursor: page.nextKey ? encodeCursor(page.nextKey) : null
+      };
+      return jsonReturn(200, body);
+    } catch (error) {
+      console.error('feed-read failed', error);
+      return jsonReturn(500, { error: 'Internal error.' });
+    }
+  };
 
 function jsonReturn(statusCode: number, body: unknown) {
   return {

@@ -5,6 +5,7 @@ dist
 
 # CDK
 cdk.out
+infra/cdk.out/
 .cdk.staging
 .env
 .env.local.json

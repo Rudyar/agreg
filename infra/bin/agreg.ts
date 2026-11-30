@@ -3,6 +3,7 @@ import * as cdk from 'aws-cdk-lib/core';
 import { HealthStack } from '../lib/health-stack';
 import { StorageStack } from '../lib/storage-stack';
 import { ApiStack } from '../lib/api-stack';
+import { AuthStack } from '../lib/auth-stack';
 
 process.loadEnvFile('../.env');
 
@@ -24,17 +25,20 @@ if (!env.account || !env.region) {
 }
 
 new HealthStack(app, `HealthStack-${stage}`, {
-  stage,
-  env
+  stage
 });
 
 const storageStack = new StorageStack(app, `StorageStack-${stage}`, {
-  stage,
-  env
+  stage
+});
+
+const authStack = new AuthStack(app, `AuthStack-${stage}`, {
+  stage
 });
 
 new ApiStack(app, `ApiStack-${stage}`, {
   stage,
   table: storageStack.table,
-  env
+  userPool: authStack.userPool,
+  userPoolClient: authStack.userPoolClient
 });

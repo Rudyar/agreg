@@ -16,12 +16,11 @@ if (!['dev', 'prod'].includes(stage)) {
 
 const env = {
   account: process.env['CDK_DEFAULT_ACCOUNT'],
-  region: process.env['CDK_DEFAULT_REGION']
+  region: process.env['CDK_DEFAULT_REGION'],
+  googleClientId: process.env['GOOGLE_CLIENT_ID'] ?? ''
 };
-if (!env.account || !env.region) {
-  throw new Error(
-    'CDK_DEFAULT_ACCOUNT and CDK_DEFAULT_REGION environment variables must be set.'
-  );
+if (!env.account || !env.region || !env.googleClientId) {
+  throw new Error('Required environment variables must be set.');
 }
 
 new HealthStack(app, `HealthStack-${stage}`, {
@@ -40,5 +39,6 @@ new ApiStack(app, `ApiStack-${stage}`, {
   stage,
   table: storageStack.table,
   userPool: authStack.userPool,
-  userPoolClient: authStack.userPoolClient
+  userPoolClient: authStack.userPoolClient,
+  googleClientId: env.googleClientId
 });

@@ -17,6 +17,7 @@ export class StorageStack extends cdk.Stack {
     this.table = new dynamodb.TableV2(this, 'Table', {
       partitionKey: { name: 'PK', type: dynamodb.AttributeType.STRING },
       sortKey: { name: 'SK', type: dynamodb.AttributeType.STRING },
+      timeToLiveAttribute: 'expiresAt',
       billing: dynamodb.Billing.onDemand(),
       removalPolicy:
         stage === 'dev' ? cdk.RemovalPolicy.DESTROY : cdk.RemovalPolicy.RETAIN,

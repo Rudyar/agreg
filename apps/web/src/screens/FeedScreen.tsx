@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { signOut } from '@/auth/session';
 import { formatDate, formatDuration } from '@/lib/format';
 import { useFeed } from './useFeed';
+import { YouTubeCard } from './YouTubeCard';
 
 export function FeedScreen({ user }: { user: User }) {
   const { state, retry, loadMore } = useFeed();
@@ -34,6 +35,8 @@ export function FeedScreen({ user }: { user: User }) {
           </Button>
         </div>
       </header>
+
+      <YouTubeCard />
 
       <main>
         {state.status === 'loading' && <FeedSkeleton />}

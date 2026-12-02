@@ -15,3 +15,25 @@ export type FeedResponse = {
   items: FeedItem[];
   nextCursor: string | null;
 };
+
+export type YouTubeConnectionStatus =
+  'not_connected' | 'connected' | 'needs_reconnect';
+
+export type YouTubeConnection = {
+  status: YouTubeConnectionStatus;
+  /** Present once a channel was connected, even if it needs a reconnect. */
+  channelTitle?: string;
+};
+
+export type StartConnectResponse = { authUrl: string };
+
+export type YouTubeSubscription = {
+  channelId: string;
+  title: string;
+  thumbnailUrl?: string;
+};
+
+export type YouTubeSubscriptionsResponse = {
+  items: YouTubeSubscription[];
+  nextPageToken: string | null;
+};

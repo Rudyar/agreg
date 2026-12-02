@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from 'aws-lambda';
 import type { FeedResponse } from '@agreg/shared';
-import { readFeedPage, type FeedKey } from '../repository/feed';
+import { jsonReturn } from '../common/http';
+import { readFeedPage, type FeedKey } from './feed.repository';
 
 const MAX_CURSOR_LENGTH = 512;
 
@@ -38,14 +39,6 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer =
       return jsonReturn(500, { error: 'Internal error.' });
     }
   };
-
-function jsonReturn(statusCode: number, body: unknown) {
-  return {
-    statusCode,
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body)
-  };
-}
 
 function encodeCursor(key: FeedKey) {
   return Buffer.from(JSON.stringify(key)).toString('base64url');

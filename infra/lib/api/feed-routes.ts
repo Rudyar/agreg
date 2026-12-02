@@ -34,7 +34,7 @@ export class FeedRoutes extends Construct {
       functionName: fnName,
       entry: path.join(
         import.meta.dirname,
-        '../../../apps/api/src/handlers/feed.ts'
+        '../../../apps/api/src/feed/feed.handler.ts'
       ),
       handler: 'handler',
       runtime: lambda.Runtime.NODEJS_24_X,

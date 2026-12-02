@@ -29,7 +29,7 @@ export class HealthStack extends cdk.Stack {
       functionName: fnName,
       entry: path.join(
         import.meta.dirname,
-        '../../apps/api/src/handlers/health.ts'
+        '../../apps/api/src/health/health.handler.ts'
       ),
       handler: 'handler',
       runtime: cdk.aws_lambda.Runtime.NODEJS_24_X,

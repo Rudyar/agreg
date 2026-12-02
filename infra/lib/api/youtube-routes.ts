@@ -47,7 +47,7 @@ export class YoutubeRoutes extends Construct {
       functionName: fnName,
       entry: path.join(
         import.meta.dirname,
-        '../../../apps/api/src/handlers/youtube.ts'
+        '../../../apps/api/src/youtube/youtube.handler.ts'
       ),
       handler: 'handler',
       runtime: lambda.Runtime.NODEJS_24_X,

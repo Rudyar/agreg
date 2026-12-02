@@ -12,6 +12,7 @@ export interface ApiStackProps extends cdk.StackProps {
   userPool: cdk.aws_cognito.IUserPool;
   userPoolClient: cdk.aws_cognito.IUserPoolClient;
   googleClientId: string;
+  userSyncQueue: cdk.aws_sqs.IQueue;
 }
 
 export class ApiStack extends cdk.Stack {
@@ -56,7 +57,8 @@ export class ApiStack extends cdk.Stack {
       stage,
       table,
       httpApi,
-      googleClientId: props.googleClientId
+      googleClientId: props.googleClientId,
+      userSyncQueue: props.userSyncQueue
     });
 
     cdk.Tags.of(this).add('project', 'agreg');

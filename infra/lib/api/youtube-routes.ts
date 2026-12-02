@@ -14,13 +14,14 @@ export interface YoutubeRoutesProps {
   table: dynamodb.ITableV2;
   httpApi: apigwv2.HttpApi;
   googleClientId: string;
+  userSyncQueue: cdk.aws_sqs.IQueue;
 }
 
 export class YoutubeRoutes extends Construct {
   constructor(scope: Construct, id: string, props: YoutubeRoutesProps) {
     super(scope, id);
 
-    const { stage, table, httpApi, googleClientId } = props;
+    const { stage, table, httpApi, googleClientId, userSyncQueue } = props;
     const fnName = `youtube-${stage}-agreg`;
 
     const googleClientSecret = ssm.StringParameter.fromStringParameterName(
@@ -62,7 +63,8 @@ export class YoutubeRoutes extends Construct {
         GOOGLE_CLIENT_ID: googleClientId,
         GOOGLE_CLIENT_SECRET_PARAM_NAME: googleClientSecret.parameterName,
         GOOGLE_TOKEN_KEY_PARAM_NAME: googleTokenKey.parameterName,
-        YOUTUBE_REDIRECT_URIS: 'http://localhost:5173/youtube/callback'
+        YOUTUBE_REDIRECT_URIS: 'http://localhost:5173/youtube/callback',
+        USER_SYNC_QUEUE_URL: userSyncQueue.queueUrl
       },
       bundling: { minify: true }
     });
@@ -74,7 +76,8 @@ export class YoutubeRoutes extends Construct {
       ['/youtube/connect', [POST]],
       ['/youtube/callback', [POST]],
       ['/youtube/connection', [GET, DELETE]],
-      ['/youtube/subscriptions', [GET]]
+      ['/youtube/subscriptions', [GET]],
+      ['/youtube/sync', [GET, POST]]
     ];
 
     for (const [routePath, methods] of routes) {
@@ -91,5 +94,6 @@ export class YoutubeRoutes extends Construct {
 
     googleClientSecret.grantRead(fn);
     googleTokenKey.grantRead(fn);
+    userSyncQueue.grantSendMessages(fn);
   }
 }

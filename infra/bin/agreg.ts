@@ -4,6 +4,7 @@ import { HealthStack } from '../lib/health-stack';
 import { StorageStack } from '../lib/storage-stack';
 import { ApiStack } from '../lib/api-stack';
 import { AuthStack } from '../lib/auth-stack';
+import { WorkersStack } from '../lib/workers-stack';
 
 process.loadEnvFile('../.env');
 
@@ -31,6 +32,12 @@ const storageStack = new StorageStack(app, `StorageStack-${stage}`, {
   stage
 });
 
+const workersStack = new WorkersStack(app, `WorkersStack-${stage}`, {
+  stage,
+  table: storageStack.table,
+  googleClientId: env.googleClientId
+});
+
 const authStack = new AuthStack(app, `AuthStack-${stage}`, {
   stage
 });
@@ -40,5 +47,6 @@ new ApiStack(app, `ApiStack-${stage}`, {
   table: storageStack.table,
   userPool: authStack.userPool,
   userPoolClient: authStack.userPoolClient,
-  googleClientId: env.googleClientId
+  googleClientId: env.googleClientId,
+  userSyncQueue: workersStack.userSyncQueue
 });

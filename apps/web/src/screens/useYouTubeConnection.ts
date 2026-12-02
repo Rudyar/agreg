@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { YouTubeConnection, YouTubeSubscription } from '@agreg/shared';
-import { ApiError, SessionExpiredError, isAbortError } from '@/api/errors';
+import { SessionExpiredError, isAbortError } from '@/api/errors';
 import * as youtube from '@/api/youtube';
 
 export type ConnectionState =
@@ -12,12 +12,7 @@ export type SubscriptionsState =
   | { status: 'idle' }
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | {
-      status: 'ready';
-      items: YouTubeSubscription[];
-      nextPageToken: string | null;
-      loadingMore: boolean;
-    };
+  | { status: 'ready'; items: YouTubeSubscription[] };
 
 export function useYouTubeConnection() {
   const [connection, setConnection] = useState<ConnectionState>({
@@ -77,44 +72,17 @@ export function useYouTubeConnection() {
     }
   }, []);
 
-  /** First page, or the next one when `more` is true. */
-  const loadSubscriptions = useCallback(
-    async (more = false) => {
-      const pageToken =
-        more && subscriptions.status === 'ready'
-          ? subscriptions.nextPageToken
-          : null;
-      if (more && !pageToken) return;
-
-      setSubscriptions(current =>
-        more && current.status === 'ready'
-          ? { ...current, loadingMore: true }
-          : { status: 'loading' }
-      );
-      try {
-        const page = await youtube.listSubscriptions(pageToken);
-        setSubscriptions(current => ({
-          status: 'ready',
-          items:
-            more && current.status === 'ready'
-              ? [...current.items, ...page.items]
-              : page.items,
-          nextPageToken: page.nextPageToken,
-          loadingMore: false
-        }));
-      } catch (error) {
-        if (ignorable(error)) return;
-        // 409: not connected or access expired. Reload the status to show it.
-        if (error instanceof ApiError && error.status === 409) {
-          setSubscriptions({ status: 'idle' });
-          reload();
-          return;
-        }
-        setSubscriptions({ status: 'error', message: messageOf(error) });
-      }
-    },
-    [subscriptions, reload]
-  );
+  /** The followed channels saved by the last sync. */
+  const loadSubscriptions = useCallback(async () => {
+    setSubscriptions({ status: 'loading' });
+    try {
+      const { items } = await youtube.listSubscriptions();
+      setSubscriptions({ status: 'ready', items });
+    } catch (error) {
+      if (ignorable(error)) return;
+      setSubscriptions({ status: 'error', message: messageOf(error) });
+    }
+  }, []);
 
   return {
     connection,

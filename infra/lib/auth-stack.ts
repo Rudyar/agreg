@@ -2,9 +2,9 @@ import * as cdk from 'aws-cdk-lib';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
 import type { Construct } from 'constructs';
 
-export interface AuthStackProps extends cdk.StackProps {
+export type AuthStackProps = {
   stage: 'dev' | 'prod';
-}
+} & cdk.StackProps
 
 export class AuthStack extends cdk.Stack {
   public readonly userPool: cognito.IUserPool;

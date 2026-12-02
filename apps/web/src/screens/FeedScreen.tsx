@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import type { User } from 'oidc-client-ts';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, RefreshCw } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { signOut } from '@/auth/session';
 import { formatDate, formatDuration } from '@/lib/format';
 import { useFeed } from './useFeed';
+import { useSync } from './useSync';
 import { YouTubeCard } from './YouTubeCard';
 
 export function FeedScreen({ user }: { user: User }) {
   const { state, retry, loadMore } = useFeed();
+  const sync = useSync(retry);
   const [signingOut, setSigningOut] = useState(false);
   const email = user.profile.email ?? user.profile.sub;
 
@@ -37,6 +39,26 @@ export function FeedScreen({ user }: { user: User }) {
       </header>
 
       <YouTubeCard />
+
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h2 className="font-medium">Feed</h2>
+        <div className="flex min-w-0 items-center gap-3">
+          {sync.message && (
+            <span className="truncate text-sm text-destructive">
+              {sync.message}
+            </span>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={sync.running}
+            onClick={() => void sync.start()}
+          >
+            <RefreshCw className={sync.running ? 'animate-spin' : undefined} />
+            {sync.running ? 'Syncing…' : 'Sync'}
+          </Button>
+        </div>
+      </div>
 
       <main>
         {state.status === 'loading' && <FeedSkeleton />}

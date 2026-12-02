@@ -1,5 +1,6 @@
 import type {
   StartConnectResponse,
+  SyncRunResponse,
   YouTubeConnection,
   YouTubeSubscriptionsResponse
 } from '@agreg/shared';
@@ -38,11 +39,16 @@ export function disconnect(): Promise<void> {
   return apiFetch<undefined>('/youtube/connection', { method: 'DELETE' });
 }
 
-export function listSubscriptions(
-  pageToken: string | null
-): Promise<YouTubeSubscriptionsResponse> {
-  const query = pageToken ? `?pageToken=${encodeURIComponent(pageToken)}` : '';
-  return apiFetch<YouTubeSubscriptionsResponse>(
-    `/youtube/subscriptions${query}`
-  );
+/** The followed channels saved by the last sync. */
+export function listSubscriptions(): Promise<YouTubeSubscriptionsResponse> {
+  return apiFetch<YouTubeSubscriptionsResponse>('/youtube/subscriptions');
+}
+
+/** Queues a sync of the user's subscriptions. 409 when one is running. */
+export function requestSync(): Promise<SyncRunResponse> {
+  return apiFetch<SyncRunResponse>('/youtube/sync', { method: 'POST' });
+}
+
+export function getSyncStatus(signal?: AbortSignal): Promise<SyncRunResponse> {
+  return apiFetch<SyncRunResponse>('/youtube/sync', signal ? { signal } : {});
 }

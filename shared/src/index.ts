@@ -33,7 +33,18 @@ export type YouTubeSubscription = {
   thumbnailUrl?: string;
 };
 
+/** Every followed channel, as of the last sync, sorted by title. */
 export type YouTubeSubscriptionsResponse = {
   items: YouTubeSubscription[];
-  nextPageToken: string | null;
+};
+
+/** State of the last subscription sync, as GET /youtube/sync returns it. */
+export type SyncStatus = 'idle' | 'queued' | 'running' | 'done' | 'failed';
+
+export type SyncRunResponse = {
+  status: SyncStatus;
+  /** When the last run ended, done or failed. */
+  finishedAt?: string;
+  /** Why the last run failed: 'reconnect', 'quota' or 'timeout'. */
+  error?: string;
 };

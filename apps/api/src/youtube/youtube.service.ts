@@ -2,10 +2,12 @@
 // does HTTP, this file does the rules.
 import { createHash, randomBytes } from 'node:crypto';
 import type {
+  SyncRunResponse,
   YouTubeConnection,
   YouTubeSubscriptionsResponse
 } from '@agreg/shared';
 import { decrypt, encrypt, parseKey } from '../common/crypto';
+import { sendJson } from '../common/sqs';
 import { getSecureParameter } from '../common/ssm';
 import {
   GoogleApiError,
@@ -14,12 +16,19 @@ import {
   buildConsentUrl,
   exchangeCode,
   getMyChannel,
-  listSubscriptions,
   refreshAccessToken,
   revokeToken,
   type GoogleClient
 } from './google.client';
-import type { YouTubeConfig } from './youtube.config';
+import type { UserSyncMessage } from './sync.messages';
+import {
+  getCreators,
+  getSyncRun,
+  listFollows,
+  releaseSyncRun,
+  startSyncRun
+} from './sync.repository';
+import type { GoogleAuthConfig, YouTubeConfig } from './youtube.config';
 import {
   CodeRejectedError,
   InvalidOAuthStateError,
@@ -28,7 +37,8 @@ import {
   NotConnectedError,
   ReconnectRequiredError,
   RedirectUriNotAllowedError,
-  ScopeNotGrantedError
+  ScopeNotGrantedError,
+  SyncAlreadyRunningError
 } from './youtube.errors';
 import {
   consumeOAuthState,
@@ -106,6 +116,8 @@ export async function completeConnection(
     channelId: channel.id,
     channelTitle: channel.title
   });
+  // A new account may follow other channels: bring follows and feed in line.
+  await forceSync(config, userId);
   return { status: 'connected', channelTitle: channel.title };
 }
 
@@ -142,15 +154,70 @@ export async function disconnect(
     }
   }
   await deleteConnection(config.tableName, userId);
+  // With no connection, sync removes every follow and its feed entries.
+  await forceSync(config, userId);
 }
 
-/** One page of the user's subscriptions. */
+/** The Sync button: queue a user-sync, unless one is already running. */
+export async function requestSync(
+  config: YouTubeConfig,
+  userId: string
+): Promise<SyncRunResponse> {
+  const connection = await getConnection(config.tableName, userId);
+  if (!connection) throw new NotConnectedError();
+  if (connection.status === 'needs_reconnect') {
+    throw new ReconnectRequiredError();
+  }
+
+  if (!(await startSyncRun(config.tableName, userId))) {
+    throw new SyncAlreadyRunningError();
+  }
+  try {
+    await sendSyncMessage(config, userId);
+  } catch (error) {
+    // No message, no worker to end the run: free the lock right away.
+    await releaseSyncRun(config.tableName, userId);
+    throw error;
+  }
+  return { status: 'queued' };
+}
+
+/** What the browser polls while the Sync button spins. */
+export async function getSyncStatus(
+  config: YouTubeConfig,
+  userId: string
+): Promise<SyncRunResponse> {
+  const run = await getSyncRun(config.tableName, userId);
+  if (!run) return { status: 'idle' };
+
+  const active = run.status === 'queued' || run.status === 'running';
+  if (
+    active &&
+    run.lockExpiresAt &&
+    run.lockExpiresAt < new Date().toISOString()
+  ) {
+    // The worker gave up (the message is in the dead-letter queue).
+    return { status: 'failed', error: 'timeout' };
+  }
+  return {
+    status: run.status,
+    ...(run.finishedAt ? { finishedAt: run.finishedAt } : {}),
+    ...(run.error ? { error: run.error } : {})
+  };
+}
+
+/**
+ * The channels the user follows, as of the last sync. Read from DynamoDB:
+ * no YouTube call, no quota.
+ */
 export async function listMySubscriptions(
   config: YouTubeConfig,
-  userId: string,
-  pageToken?: string
+  userId: string
 ): Promise<YouTubeSubscriptionsResponse> {
-  return listSubscriptions(await getAccessToken(config, userId), pageToken);
+  const channelIds = await listFollows(config.tableName, userId);
+  const creators = await getCreators(config.tableName, channelIds);
+  creators.sort((a, b) => a.title.localeCompare(b.title));
+  return { items: creators };
 }
 
 /**
@@ -158,7 +225,7 @@ export async function listMySubscriptions(
  * Flags the connection when Google no longer accepts that token.
  */
 export async function getAccessToken(
-  config: YouTubeConfig,
+  config: GoogleAuthConfig,
   userId: string
 ): Promise<string> {
   const connection = await getConnection(config.tableName, userId);
@@ -180,15 +247,36 @@ export async function getAccessToken(
   }
 }
 
-async function googleClient(config: YouTubeConfig): Promise<GoogleClient> {
+async function googleClient(config: GoogleAuthConfig): Promise<GoogleClient> {
   return {
     clientId: config.clientId,
     clientSecret: await getSecureParameter(config.clientSecretParam)
   };
 }
 
-async function tokenKey(config: YouTubeConfig) {
+async function tokenKey(config: GoogleAuthConfig) {
   return parseKey(await getSecureParameter(config.tokenKeyParam));
+}
+
+/**
+ * Connect and disconnect always resync, even over a running sync. A failure
+ * is only logged: the connect itself worked, and the Sync button remains.
+ */
+async function forceSync(config: YouTubeConfig, userId: string) {
+  try {
+    await startSyncRun(config.tableName, userId, { force: true });
+    await sendSyncMessage(config, userId);
+  } catch (error) {
+    console.warn('could not queue user sync', {
+      userId,
+      error: error instanceof Error ? error.message : 'unknown'
+    });
+  }
+}
+
+function sendSyncMessage(config: YouTubeConfig, userId: string) {
+  const message: UserSyncMessage = { userId };
+  return sendJson(config.userSyncQueueUrl, message);
 }
 
 function randomToken() {

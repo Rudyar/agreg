@@ -1,7 +1,7 @@
 import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import * as logs from 'aws-cdk-lib/aws-logs';
-import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import type * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
@@ -9,13 +9,13 @@ import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { Construct } from 'constructs';
 
-export interface YoutubeRoutesProps {
+export type YoutubeRoutesProps = {
   stage: 'dev' | 'prod';
   table: dynamodb.ITableV2;
   httpApi: apigwv2.HttpApi;
   googleClientId: string;
   userSyncQueue: cdk.aws_sqs.IQueue;
-}
+};
 
 export class YoutubeRoutes extends Construct {
   constructor(scope: Construct, id: string, props: YoutubeRoutesProps) {
@@ -72,7 +72,7 @@ export class YoutubeRoutes extends Construct {
     const integration = new HttpLambdaIntegration('YoutubeIntegration', fn);
 
     const { GET, POST, DELETE } = apigwv2.HttpMethod;
-    const routes: Array<[path: string, methods: apigwv2.HttpMethod[]]> = [
+    const routes: [path: string, methods: apigwv2.HttpMethod[]][] = [
       ['/youtube/connect', [POST]],
       ['/youtube/callback', [POST]],
       ['/youtube/connection', [GET, DELETE]],
@@ -89,7 +89,9 @@ export class YoutubeRoutes extends Construct {
       'dynamodb:GetItem',
       'dynamodb:PutItem',
       'dynamodb:UpdateItem',
-      'dynamodb:DeleteItem'
+      'dynamodb:DeleteItem',
+      'dynamodb:Query',
+      'dynamodb:BatchGetItem'
     );
 
     googleClientSecret.grantRead(fn);

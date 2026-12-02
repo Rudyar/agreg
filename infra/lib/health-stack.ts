@@ -5,9 +5,9 @@ import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import type { Construct } from 'constructs';
 
-export interface HealthStackProps extends cdk.StackProps {
+export type HealthStackProps = {
   stage: 'dev' | 'prod';
-}
+} & cdk.StackProps
 
 export class HealthStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: HealthStackProps) {

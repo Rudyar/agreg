@@ -14,7 +14,9 @@ import {
   completeConnection,
   disconnect,
   getConnectionStatus,
+  getSyncStatus,
   listMySubscriptions,
+  requestSync,
   startConnection
 } from './youtube.service';
 
@@ -77,16 +79,15 @@ async function route(event: Event, userId: string) {
       await disconnect(config, userId);
       return noContent();
 
-    case 'GET /youtube/subscriptions': {
-      const pageToken = event.queryStringParameters?.['pageToken'];
-      if (pageToken !== undefined && !isShortString(pageToken, 256)) {
-        return jsonReturn(400, { error: 'Invalid page token.' });
-      }
-      return jsonReturn(
-        200,
-        await listMySubscriptions(config, userId, pageToken)
-      );
-    }
+    case 'GET /youtube/subscriptions':
+      return jsonReturn(200, await listMySubscriptions(config, userId));
+
+    case 'POST /youtube/sync':
+      // 202: accepted, the work happens later in the user-sync worker.
+      return jsonReturn(202, await requestSync(config, userId));
+
+    case 'GET /youtube/sync':
+      return jsonReturn(200, await getSyncStatus(config, userId));
 
     default:
       return jsonReturn(404, { error: 'Not found.' });

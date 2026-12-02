@@ -1,19 +1,19 @@
 import * as cdk from 'aws-cdk-lib';
-import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
+import type * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import type { Construct } from 'constructs';
 import { FeedRoutes } from './api/feed-routes';
 import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { YoutubeRoutes } from './api/youtube-routes';
 
-export interface ApiStackProps extends cdk.StackProps {
+export type ApiStackProps = {
   stage: 'dev' | 'prod';
   table: dynamodb.ITableV2;
   userPool: cdk.aws_cognito.IUserPool;
   userPoolClient: cdk.aws_cognito.IUserPoolClient;
   googleClientId: string;
   userSyncQueue: cdk.aws_sqs.IQueue;
-}
+} & cdk.StackProps
 
 export class ApiStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: ApiStackProps) {

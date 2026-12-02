@@ -2,9 +2,9 @@ import * as cdk from 'aws-cdk-lib';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import type { Construct } from 'constructs';
 
-export interface StorageStackProps extends cdk.StackProps {
+export type StorageStackProps = {
   stage: 'dev' | 'prod';
-}
+} & cdk.StackProps
 
 export class StorageStack extends cdk.Stack {
   public readonly table: dynamodb.ITableV2;

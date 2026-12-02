@@ -65,3 +65,10 @@ export class ReconnectRequiredError extends YouTubeError {
     super('YouTube access expired. Reconnect.');
   }
 }
+
+/** A sync for this user is queued or running. */
+export class SyncAlreadyRunningError extends YouTubeError {
+  constructor() {
+    super('A sync is already running.');
+  }
+}

@@ -103,7 +103,6 @@ export function YouTubeCard() {
               <SubscriptionList
                 state={subscriptions}
                 onRetry={() => void loadSubscriptions()}
-                onMore={() => void loadSubscriptions(true)}
               />
             </>
           )}
@@ -116,12 +115,10 @@ export function YouTubeCard() {
 
 function SubscriptionList({
   state,
-  onRetry,
-  onMore
+  onRetry
 }: {
   state: SubscriptionsState;
   onRetry: () => void;
-  onMore: () => void;
 }) {
   if (state.status === 'idle') return null;
   if (state.status === 'loading') return <Skeleton className="h-24 w-full" />;
@@ -130,37 +127,27 @@ function SubscriptionList({
   }
   if (state.items.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">No subscriptions found.</p>
+      <p className="text-sm text-muted-foreground">
+        No channels yet. Press Sync to import your subscriptions.
+      </p>
     );
   }
 
   return (
-    <>
-      <ul className="divide-y rounded-lg border">
-        {state.items.map(item => (
-          <li key={item.channelId} className="flex items-center gap-3 p-2">
-            {item.thumbnailUrl && (
-              <img
-                src={item.thumbnailUrl}
-                alt=""
-                className="size-8 rounded-full"
-              />
-            )}
-            <span className="text-sm">{item.title}</span>
-          </li>
-        ))}
-      </ul>
-      {state.nextPageToken && (
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={state.loadingMore}
-          onClick={onMore}
-        >
-          {state.loadingMore ? 'Loading…' : 'Load more'}
-        </Button>
-      )}
-    </>
+    <ul className="divide-y rounded-lg border">
+      {state.items.map(item => (
+        <li key={item.channelId} className="flex items-center gap-3 p-2">
+          {item.thumbnailUrl && (
+            <img
+              src={item.thumbnailUrl}
+              alt=""
+              className="size-8 rounded-full"
+            />
+          )}
+          <span className="text-sm">{item.title}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

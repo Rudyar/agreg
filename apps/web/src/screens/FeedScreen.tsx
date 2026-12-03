@@ -11,8 +11,8 @@ import { useSync } from './useSync';
 import { YouTubeCard } from './YouTubeCard';
 
 export function FeedScreen({ user }: { user: User }) {
-  const { state, retry, loadMore } = useFeed();
-  const sync = useSync(retry);
+  const { state, retry, refresh, loadMore } = useFeed();
+  const sync = useSync(() => void refresh());
   const [signingOut, setSigningOut] = useState(false);
   const email = user.profile.email ?? user.profile.sub;
 
@@ -85,12 +85,29 @@ export function FeedScreen({ user }: { user: User }) {
           <>
             <ul className="divide-y rounded-lg border">
               {state.items.map(item => (
-                <li key={item.id} className="p-3">
-                  <p className="font-medium">{item.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {item.channelTitle} · {formatDate(item.publishedAt)} ·{' '}
-                    {formatDuration(item.durationSeconds)}
-                  </p>
+                <li key={item.id}>
+                  <a
+                    href={watchUrl(item.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex gap-3 p-3 hover:bg-muted/50"
+                  >
+                    {item.thumbnailUrl && (
+                      <img
+                        src={item.thumbnailUrl}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-video w-32 shrink-0 rounded object-cover"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 font-medium">{item.title}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {item.creatorTitle} · {formatDate(item.publishedAt)} ·{' '}
+                        {formatDuration(item.durationSeconds)}
+                      </p>
+                    </div>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -114,6 +131,12 @@ export function FeedScreen({ user }: { user: User }) {
       </main>
     </div>
   );
+}
+
+/** Opens the video on YouTube until the app has its own player. */
+function watchUrl(itemId: string) {
+  const videoId = itemId.slice('youtube#'.length);
+  return `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
 }
 
 function FeedSkeleton() {

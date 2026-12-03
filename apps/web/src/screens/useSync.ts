@@ -4,6 +4,11 @@ import { ApiError, SessionExpiredError, isAbortError } from '@/api/errors';
 import * as youtube from '@/api/youtube';
 
 const POLL_MS = 2000;
+/**
+ * "done" means the videos are queued, not yet written: video-details runs
+ * right after. So the feed reloads now, then twice more.
+ */
+const FOLLOW_UP_RELOADS_MS = [4000, 10_000];
 
 /**
  * The Sync button: queue a sync, then poll its status until it ends.
@@ -16,6 +21,24 @@ export function useSync(onDone: () => void) {
   useEffect(() => {
     onDoneRef.current = onDone;
   });
+
+  // Follow-up reloads, cancelled if the screen goes away.
+  const timersRef = useRef<number[]>([]);
+  useEffect(
+    () => () => {
+      timersRef.current.forEach(clearTimeout);
+    },
+    []
+  );
+  const finish = useCallback(() => {
+    onDoneRef.current();
+    timersRef.current.forEach(clearTimeout);
+    timersRef.current = FOLLOW_UP_RELOADS_MS.map(delay =>
+      window.setTimeout(() => {
+        onDoneRef.current();
+      }, delay)
+    );
+  }, []);
 
   // A sync may already be running, for example right after a connect.
   useEffect(() => {
@@ -44,7 +67,7 @@ export function useSync(onDone: () => void) {
           setRunning(false);
           if (result.status === 'done') {
             setMessage(null);
-            onDoneRef.current();
+            finish();
           } else if (result.status === 'failed') {
             setMessage(failureMessage(result.error));
           }
@@ -59,7 +82,7 @@ export function useSync(onDone: () => void) {
       clearInterval(timer);
       controller.abort();
     };
-  }, [running]);
+  }, [running, finish]);
 
   const start = useCallback(async () => {
     setMessage(null);

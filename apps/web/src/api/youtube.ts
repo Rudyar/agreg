@@ -1,4 +1,6 @@
 import type {
+  CompleteConnectRequest,
+  StartConnectRequest,
   StartConnectResponse,
   SyncRunResponse,
   YouTubeConnection,
@@ -10,9 +12,12 @@ import { apiFetch } from './client';
 export const YOUTUBE_CALLBACK_PATH = '/youtube/callback';
 
 export function startConnect(): Promise<StartConnectResponse> {
+  const body: StartConnectRequest = {
+    redirectUri: `${window.location.origin}${YOUTUBE_CALLBACK_PATH}`
+  };
   return apiFetch<StartConnectResponse>('/youtube/connect', {
     method: 'POST',
-    body: { redirectUri: `${window.location.origin}${YOUTUBE_CALLBACK_PATH}` }
+    body
   });
 }
 
@@ -20,9 +25,10 @@ export function finishConnect(
   code: string,
   state: string
 ): Promise<YouTubeConnection> {
+  const body: CompleteConnectRequest = { code, state };
   return apiFetch<YouTubeConnection>('/youtube/callback', {
     method: 'POST',
-    body: { code, state }
+    body
   });
 }
 

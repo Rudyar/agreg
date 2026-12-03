@@ -53,6 +53,28 @@ export function useFeed() {
     void loadFirstPage(controller);
   }, [loadFirstPage]);
 
+  /**
+   * Reloads the first page without the loading skeleton, for new videos
+   * arriving after a sync. Errors keep the current list on screen.
+   */
+  const refresh = useCallback(async () => {
+    const controller = controllerRef.current;
+    if (!controller) return;
+    try {
+      const page = await getFeed(null, controller.signal);
+      if (controller.signal.aborted) return;
+      setState({
+        status: 'ready',
+        items: page.items,
+        nextCursor: page.nextCursor,
+        loadingMore: false,
+        moreError: null
+      });
+    } catch {
+      // Silent: the next refresh or a manual reload will try again.
+    }
+  }, []);
+
   const loadMore = useCallback(async () => {
     if (state.status !== 'ready' || state.loadingMore || !state.nextCursor) {
       return;
@@ -85,7 +107,7 @@ export function useFeed() {
     }
   }, [state]);
 
-  return { state, retry, loadMore };
+  return { state, retry, refresh, loadMore };
 }
 
 /** Aborts and expired sessions are handled elsewhere, not shown here. */

@@ -18,9 +18,10 @@ if (!['dev', 'prod'].includes(stage)) {
 const env = {
   account: process.env['CDK_DEFAULT_ACCOUNT'],
   region: process.env['CDK_DEFAULT_REGION'],
-  googleClientId: process.env['GOOGLE_CLIENT_ID'] ?? ''
+  googleClientId: process.env['GOOGLE_CLIENT_ID'],
+  alertEmail: process.env['ALERT_EMAIL']
 };
-if (!env.account || !env.region || !env.googleClientId) {
+if (!env.account || !env.region || !env.googleClientId || !env.alertEmail) {
   throw new Error('Required environment variables must be set.');
 }
 
@@ -35,7 +36,8 @@ const storageStack = new StorageStack(app, `StorageStack-${stage}`, {
 const workersStack = new WorkersStack(app, `WorkersStack-${stage}`, {
   stage,
   table: storageStack.table,
-  googleClientId: env.googleClientId
+  googleClientId: env.googleClientId,
+  alertEmail: env.alertEmail
 });
 
 const authStack = new AuthStack(app, `AuthStack-${stage}`, {

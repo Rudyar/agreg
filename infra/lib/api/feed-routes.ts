@@ -1,18 +1,18 @@
 import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
-import * as logs from 'aws-cdk-lib/aws-logs';
 import type * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import { Construct } from 'constructs';
+import { createLogGroup } from '../shared/logs';
 
 export type FeedRoutesProps = {
   stage: 'dev' | 'prod';
   table: dynamodb.ITableV2;
   httpApi: apigwv2.HttpApi;
-}
+};
 
 export class FeedRoutes extends Construct {
   constructor(scope: Construct, id: string, props: FeedRoutesProps) {
@@ -21,13 +21,9 @@ export class FeedRoutes extends Construct {
     const { stage, table, httpApi } = props;
     const fnName = `feed-${stage}-agreg`;
 
-    const logGroups = new logs.LogGroup(this, 'LogsGroup', {
-      logGroupName: `${fnName}-log-group`,
-      retention:
-        stage === 'dev'
-          ? logs.RetentionDays.ONE_DAY
-          : logs.RetentionDays.ONE_WEEK,
-      removalPolicy: cdk.RemovalPolicy.DESTROY
+    const logGroups = createLogGroup(this, {
+      fnName,
+      stage
     });
 
     const fn = new NodejsFunction(this, 'Fn', {

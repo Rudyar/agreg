@@ -16,6 +16,14 @@ export class StorageStack extends cdk.Stack {
 
     this.table = new dynamodb.TableV2(this, 'Table', {
       partitionKey: { name: 'PK', type: dynamodb.AttributeType.STRING },
+      globalSecondaryIndexes: [
+        {
+          indexName: 'GSI1',
+          partitionKey: { name: 'GSI1PK', type: dynamodb.AttributeType.STRING },
+          sortKey: { name: 'GSI1SK', type: dynamodb.AttributeType.STRING },
+          projectionType: dynamodb.ProjectionType.KEYS_ONLY
+        }
+      ],
       sortKey: { name: 'SK', type: dynamodb.AttributeType.STRING },
       timeToLiveAttribute: 'expiresAt',
       billing: dynamodb.Billing.onDemand(),

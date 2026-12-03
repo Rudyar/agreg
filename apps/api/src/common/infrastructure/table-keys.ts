@@ -1,0 +1,42 @@
+// Every key of the single DynamoDB table, in one place. This file is also
+// the map of the table: what lives under which PK and SK.
+//
+//   PK                          SK                               row
+//   USER#<userId>               YOUTUBE#CONNECTION               YouTube connection
+//   USER#<userId>               OAUTHSTATE#<state>               consent in progress (TTL)
+//   USER#<userId>               SYNC#youtube                     sync run (lock + status)
+//   USER#<userId>               FOLLOW#youtube#<channelId>       follow (+ GSI1)
+//   USER#<userId>               FEED#<publishedAt>#<itemId>      feed row
+//   CREATOR#youtube#<channelId> META                             creator
+//   ITEM#<itemId>               META                             item (a video)
+//
+// GSI1 (KEYS_ONLY, sparse): GSI1PK = CREATOR#youtube#<channelId>,
+// GSI1SK = USER#<userId>, only on follow rows: the followers of a channel.
+
+export const userPk = (userId: string) => `USER#${userId}`;
+export const userIdOf = (pk: string) => pk.slice('USER#'.length);
+
+export const CONNECTION_SK = 'YOUTUBE#CONNECTION';
+export const oauthStateSk = (state: string) => `OAUTHSTATE#${state}`;
+export const SYNC_SK = 'SYNC#youtube';
+
+export const FOLLOW_PREFIX = 'FOLLOW#youtube#';
+export const followSk = (channelId: string) => `${FOLLOW_PREFIX}${channelId}`;
+
+export const FEED_PREFIX = 'FEED#';
+/** Newest first, because the date leads the sort key. */
+export const feedSk = (publishedAt: string, itemId: string) =>
+  `${FEED_PREFIX}${publishedAt}#${itemId}`;
+
+export const creatorPk = (channelId: string) => `CREATOR#youtube#${channelId}`;
+export const creatorKey = (channelId: string) => ({
+  PK: creatorPk(channelId),
+  SK: 'META'
+});
+
+export const itemKey = (itemId: string) => ({
+  PK: `ITEM#${itemId}`,
+  SK: 'META'
+});
+
+export const GSI1 = 'GSI1';

@@ -1,11 +1,19 @@
 // Code shared by apps/web and apps/api (types, zod schemas, constants).
 // Must stay runtime-agnostic: no DOM, no Node APIs.
+// The web imports types only (import type), so zod stays out of its bundle.
+import { z } from 'zod';
+
+/** Where content comes from. Only YouTube today. */
+export type Source = 'youtube';
 
 export type FeedItem = {
+  /** '<source>#<id>', for example 'youtube#dQw4w9WgXcQ'. */
   id: string;
+  source: Source;
   title: string;
-  channelId: string;
-  channelTitle: string;
+  /** '<source>#<id>' of the channel (or later, the account). */
+  creatorId: string;
+  creatorTitle: string;
   thumbnailUrl?: string;
   publishedAt: string;
   durationSeconds: number;
@@ -26,6 +34,19 @@ export type YouTubeConnection = {
 };
 
 export type StartConnectResponse = { authUrl: string };
+
+/** Body of POST /youtube/connect. */
+export const StartConnectRequest = z.object({
+  redirectUri: z.string().min(1).max(512)
+});
+export type StartConnectRequest = z.infer<typeof StartConnectRequest>;
+
+/** Body of POST /youtube/callback: what Google put in the redirect URL. */
+export const CompleteConnectRequest = z.object({
+  code: z.string().min(1).max(2048),
+  state: z.string().min(1).max(128)
+});
+export type CompleteConnectRequest = z.infer<typeof CompleteConnectRequest>;
 
 export type YouTubeSubscription = {
   channelId: string;

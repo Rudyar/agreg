@@ -13,7 +13,7 @@ export type ApiStackProps = {
   userPoolClient: cdk.aws_cognito.IUserPoolClient;
   googleClientId: string;
   userSyncQueue: cdk.aws_sqs.IQueue;
-} & cdk.StackProps
+} & cdk.StackProps;
 
 export class ApiStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: ApiStackProps) {

@@ -7,7 +7,7 @@ import type { Construct } from 'constructs';
 
 export type HealthStackProps = {
   stage: 'dev' | 'prod';
-} & cdk.StackProps
+} & cdk.StackProps;
 
 export class HealthStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: HealthStackProps) {
@@ -29,7 +29,7 @@ export class HealthStack extends cdk.Stack {
       functionName: fnName,
       entry: path.join(
         import.meta.dirname,
-        '../../apps/api/src/health/health.handler.ts'
+        '../../apps/api/src/health/entrypoints/health-handler.ts'
       ),
       handler: 'handler',
       runtime: cdk.aws_lambda.Runtime.NODEJS_24_X,
@@ -39,7 +39,7 @@ export class HealthStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(5),
       environment: { STAGE: stage },
       loggingFormat: lambda.LoggingFormat.JSON,
-      bundling: { minify: true },
+      bundling: { minify: true }
     });
 
     cdk.Tags.of(fn).add('project', 'agreg');

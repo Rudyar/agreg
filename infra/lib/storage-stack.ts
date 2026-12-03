@@ -4,7 +4,7 @@ import type { Construct } from 'constructs';
 
 export type StorageStackProps = {
   stage: 'dev' | 'prod';
-} & cdk.StackProps
+} & cdk.StackProps;
 
 export class StorageStack extends cdk.Stack {
   public readonly table: dynamodb.ITableV2;

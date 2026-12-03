@@ -4,7 +4,7 @@ import type { Construct } from 'constructs';
 
 export type AuthStackProps = {
   stage: 'dev' | 'prod';
-} & cdk.StackProps
+} & cdk.StackProps;
 
 export class AuthStack extends cdk.Stack {
   public readonly userPool: cognito.IUserPool;
@@ -85,6 +85,8 @@ export class AuthStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'Issuer', {
       value: this.userPool.userPoolProviderName
     });
-    new cdk.CfnOutput(this, 'ClientId', { value: this.userPoolClient.userPoolClientId });
+    new cdk.CfnOutput(this, 'ClientId', {
+      value: this.userPoolClient.userPoolClientId
+    });
   }
 }

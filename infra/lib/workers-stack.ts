@@ -6,7 +6,7 @@ import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import type { Construct } from 'constructs';
 import { QueueWorker } from './workers/queue-worker';
-import { getGoogleSecrets } from './shared/google';
+import { getGoogleSecrets, getYoutubeApiKey } from './shared/google';
 
 export type WorkersStackProps = {
   stage: 'dev' | 'prod';
@@ -16,7 +16,7 @@ export type WorkersStackProps = {
 } & cdk.StackProps;
 
 export class WorkersStack extends cdk.Stack {
-  public readonly userSyncQueue: sqs.IQueue;
+  public readonly userSync: sqs.IQueue;
 
   constructor(scope: Construct, id: string, props: WorkersStackProps) {
     super(scope, id, props);
@@ -31,13 +31,43 @@ export class WorkersStack extends cdk.Stack {
     });
     alertTopic.addSubscription(new subs.EmailSubscription(alertEmail));
 
+    // === VIDEO DETAILS WORKER === //
+    const youtubeApiKey = getYoutubeApiKey(this, stage);
+    const videoDetails = new QueueWorker(this, 'VideoDetails', {
+      stage,
+      name: 'video-details',
+      entry: path.join(
+        import.meta.dirname,
+        '../../apps/api/src/youtube/videos/entrypoints/video-details-worker.ts'
+      ),
+      alertsTopic: alertTopic,
+      timeout: cdk.Duration.seconds(30),
+      memorySize: 512,
+      batchSize: 10,
+      maxConcurrency: 2,
+      environment: {
+        TABLE_NAME: table.tableName,
+        YOUTUBE_API_KEY_PARAM_NAME: youtubeApiKey.parameterName
+      }
+    });
+
+    table.grant(
+      videoDetails.fn,
+      'dynamodb:BatchGetItem',
+      'dynamodb:PutItem',
+      'dynamodb:UpdateItem',
+      'dynamodb:Query',
+      'dynamodb:BatchWriteItem'
+    );
+    youtubeApiKey.grantRead(videoDetails.fn);
+
     // === USER SYNC WORKER === //
-    const userSyncQueue = new QueueWorker(this, 'UserSync', {
+    const userSync = new QueueWorker(this, 'UserSync', {
       stage,
       name: 'user-sync',
       entry: path.join(
         import.meta.dirname,
-        '../../apps/api/src/youtube/user-sync.worker.ts'
+        '../../apps/api/src/youtube/sync/entrypoints/user-sync-worker.ts'
       ),
       alertsTopic: alertTopic,
       timeout: cdk.Duration.minutes(2),
@@ -48,13 +78,17 @@ export class WorkersStack extends cdk.Stack {
         TABLE_NAME: table.tableName,
         GOOGLE_CLIENT_ID: googleClientId,
         GOOGLE_CLIENT_SECRET_PARAM_NAME: googleClientSecret.parameterName,
-        GOOGLE_TOKEN_KEY_PARAM_NAME: googleTokenKey.parameterName
+        GOOGLE_TOKEN_KEY_PARAM_NAME: googleTokenKey.parameterName,
+        VIDEO_DETAILS_QUEUE_URL: videoDetails.queue.queueUrl,
+        YOUTUBE_API_KEY_PARAM_NAME: youtubeApiKey.parameterName,
+        CREATOR_RECHECK_MINUTES: '180'
       }
     });
 
     table.grant(
-      userSyncQueue.fn,
+      userSync.fn,
       'dynamodb:GetItem',
+      'dynamodb:BatchGetItem',
       'dynamodb:PutItem',
       'dynamodb:UpdateItem',
       'dynamodb:DeleteItem',
@@ -62,12 +96,14 @@ export class WorkersStack extends cdk.Stack {
       'dynamodb:BatchWriteItem'
     );
 
-    googleClientSecret.grantRead(userSyncQueue.fn);
-    googleTokenKey.grantRead(userSyncQueue.fn);
+    videoDetails.queue.grantSendMessages(userSync.fn);
+    youtubeApiKey.grantRead(userSync.fn);
+    googleClientSecret.grantRead(userSync.fn);
+    googleTokenKey.grantRead(userSync.fn);
 
     cdk.Tags.of(this).add('project', 'agreg');
     cdk.Tags.of(this).add('stage', stage);
 
-    this.userSyncQueue = userSyncQueue.queue;
+    this.userSync = userSync.queue;
   }
 }

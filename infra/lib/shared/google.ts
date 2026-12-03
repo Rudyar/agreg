@@ -15,3 +15,11 @@ export function getGoogleSecrets(scope: Construct, stage: 'dev' | 'prod') {
 
   return { googleClientSecret, googleTokenKey };
 }
+
+export function getYoutubeApiKey(scope: Construct, stage: 'dev' | 'prod') {
+  return ssm.StringParameter.fromStringParameterName(
+    scope,
+    'YoutubeApiKey',
+    `/agreg/${stage}/youtube/api-key`
+  );
+}

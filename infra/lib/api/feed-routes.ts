@@ -30,7 +30,7 @@ export class FeedRoutes extends Construct {
       functionName: fnName,
       entry: path.join(
         import.meta.dirname,
-        '../../../apps/api/src/feed/feed.handler.ts'
+        '../../../apps/api/src/feed/entrypoints/feed-handler.ts'
       ),
       handler: 'handler',
       runtime: lambda.Runtime.NODEJS_24_X,
@@ -52,6 +52,11 @@ export class FeedRoutes extends Construct {
       integration: new HttpLambdaIntegration('Int', fn)
     });
 
-    table.grant(fn, 'dynamodb:Query', 'dynamodb:GetItem');
+    table.grant(
+      fn,
+      'dynamodb:Query',
+      'dynamodb:GetItem',
+      'dynamodb:BatchGetItem'
+    );
   }
 }

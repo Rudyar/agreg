@@ -1,4 +1,10 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+  timingSafeEqual
+} from 'node:crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 const VERSION = 'v1';
@@ -44,4 +50,24 @@ export function decrypt(value: string, key: Buffer): string {
     decipher.update(Buffer.from(ciphertext, 'base64url')),
     decipher.final()
   ]).toString('utf8');
+}
+
+/** HMAC of `data` with `key`, as lowercase hex. */
+export function hmacHex(
+  algorithm: string,
+  key: string | Buffer,
+  data: string | Buffer
+): string {
+  return createHmac(algorithm, key).update(data).digest('hex');
+}
+
+/**
+ * Compares two secret-derived values in constant time, so the answer time
+ * does not reveal how many leading characters were right. Only the length,
+ * which is public anyway, is compared directly.
+ */
+export function safeEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a, 'utf8');
+  const right = Buffer.from(b, 'utf8');
+  return left.length === right.length && timingSafeEqual(left, right);
 }

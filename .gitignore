@@ -10,3 +10,4 @@ infra/cdk.out/
 .env
 .env.local.json
 .env.local
+apps/api/scripts/*

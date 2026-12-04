@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom">
+  <link rel="hub" href="https://pubsubhubbub.appspot.com"/>
+  <link rel="self" href="https://www.youtube.com/xml/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv"/>
+  <title>YouTube video feed</title>
+  <updated>2026-12-04T10:00:05.123456789+00:00</updated>
+  <entry>
+    <id>yt:video:dQw4w9WgXcQ</id>
+    <yt:videoId>dQw4w9WgXcQ</yt:videoId>
+    <yt:channelId>UCabcdefghijklmnopqrstuv</yt:channelId>
+    <title>Une vidéo avec des accents</title>
+    <link rel="alternate" href="http://www.youtube.com/watch?v=dQw4w9WgXcQ"/>
+    <author>
+      <name>Some channel</name>
+      <uri>http://www.youtube.com/channel/UCabcdefghijklmnopqrstuv</uri>
+    </author>
+    <published>2026-12-04T10:00:00+00:00</published>
+    <updated>2026-12-04T10:00:05.123456789+00:00</updated>
+  </entry>
+</feed>

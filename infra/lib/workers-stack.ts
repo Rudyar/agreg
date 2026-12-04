@@ -17,6 +17,7 @@ export type WorkersStackProps = {
 
 export class WorkersStack extends cdk.Stack {
   public readonly userSync: sqs.IQueue;
+  public readonly videoDetails: sqs.IQueue;
 
   constructor(scope: Construct, id: string, props: WorkersStackProps) {
     super(scope, id, props);
@@ -105,5 +106,6 @@ export class WorkersStack extends cdk.Stack {
     cdk.Tags.of(this).add('stage', stage);
 
     this.userSync = userSync.queue;
+    this.videoDetails = videoDetails.queue;
   }
 }

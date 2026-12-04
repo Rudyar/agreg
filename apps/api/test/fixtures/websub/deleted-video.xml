@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:at="http://purl.org/atompub/tombstones/1.0" xmlns="http://www.w3.org/2005/Atom">
+  <at:deleted-entry ref="yt:video:dQw4w9WgXcQ" when="2026-12-04T11:00:00+00:00">
+    <link href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"/>
+    <at:by>
+      <name>Some channel</name>
+      <uri>https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv</uri>
+    </at:by>
+  </at:deleted-entry>
+</feed>

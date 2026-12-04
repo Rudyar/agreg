@@ -23,3 +23,10 @@ export function getYoutubeApiKey(scope: Construct, stage: 'dev' | 'prod') {
     `/agreg/${stage}/youtube/api-key`
   );
 }
+export function getWebHookSecret(scope: Construct, stage: 'dev' | 'prod') {
+  return ssm.StringParameter.fromStringParameterName(
+    scope,
+    'WebHookSecret',
+    `/agreg/${stage}/youtube/webhook-secret`
+  );
+}

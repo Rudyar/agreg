@@ -30,6 +30,12 @@ export type VideoDetailsConfig = {
   apiKeyParam: string;
 };
 
+/** The public webhook: the signing secret and the queue it feeds. */
+export type WebhookConfig = {
+  secretParam: string;
+  videoDetailsQueueUrl: string;
+};
+
 const Required = z.string().min(1);
 
 const GoogleAuthEnv = z.object({
@@ -56,9 +62,15 @@ const VideoDetailsEnv = z.object({
   YOUTUBE_API_KEY_PARAM_NAME: Required
 });
 
+const WebhookEnv = z.object({
+  WEBHOOK_SECRET_PARAM_NAME: Required,
+  VIDEO_DETAILS_QUEUE_URL: Required
+});
+
 let youtubeConfig: YouTubeConfig | undefined;
 let userSyncConfig: UserSyncConfig | undefined;
 let videoDetailsConfig: VideoDetailsConfig | undefined;
+let webhookConfig: WebhookConfig | undefined;
 
 /** Read from the Lambda environment once per container. */
 export function getYouTubeConfig(): YouTubeConfig {
@@ -95,6 +107,17 @@ export function getVideoDetailsConfig(): VideoDetailsConfig {
     };
   }
   return videoDetailsConfig;
+}
+
+export function getWebhookConfig(): WebhookConfig {
+  if (!webhookConfig) {
+    const env = readEnv(WebhookEnv);
+    webhookConfig = {
+      secretParam: env.WEBHOOK_SECRET_PARAM_NAME,
+      videoDetailsQueueUrl: env.VIDEO_DETAILS_QUEUE_URL
+    };
+  }
+  return webhookConfig;
 }
 
 function toGoogleAuthConfig(

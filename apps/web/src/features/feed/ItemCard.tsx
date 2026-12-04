@@ -1,0 +1,47 @@
+import type { FeedItem } from '@agreg/shared';
+import { Link } from 'react-router';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { playerLink } from '@/features/player/usePlayer';
+import { formatDuration, formatRelative } from '@/lib/format';
+
+/** One video in the grid: opens the in-app player. */
+export function ItemCard({ item }: { item: FeedItem }) {
+  return (
+    <article>
+      <Link {...playerLink(item.id)} className="grid gap-3">
+        <div className="relative">
+          {item.thumbnailUrl ? (
+            <img
+              src={item.thumbnailUrl}
+              alt=""
+              loading="lazy"
+              className="aspect-video w-full rounded-lg bg-muted object-cover"
+            />
+          ) : (
+            <div className="aspect-video rounded-lg bg-muted" />
+          )}
+          {item.durationSeconds > 0 && (
+            <Badge className="absolute right-2 bottom-2">
+              {formatDuration(item.durationSeconds)}
+            </Badge>
+          )}
+        </div>
+        <h3 className="line-clamp-2 font-medium">{item.title}</h3>
+      </Link>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {item.creatorTitle} · {formatRelative(item.publishedAt)}
+      </p>
+    </article>
+  );
+}
+
+export function ItemCardSkeleton() {
+  return (
+    <div className="grid gap-3">
+      <Skeleton className="aspect-video rounded-lg" />
+      <Skeleton className="h-4 w-11/12" />
+      <Skeleton className="h-3 w-1/2" />
+    </div>
+  );
+}

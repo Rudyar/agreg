@@ -46,8 +46,13 @@ export function disconnect(): Promise<void> {
 }
 
 /** The followed channels saved by the last sync. */
-export function listSubscriptions(): Promise<YouTubeSubscriptionsResponse> {
-  return apiFetch<YouTubeSubscriptionsResponse>('/youtube/subscriptions');
+export function listSubscriptions(
+  signal?: AbortSignal
+): Promise<YouTubeSubscriptionsResponse> {
+  return apiFetch<YouTubeSubscriptionsResponse>(
+    '/youtube/subscriptions',
+    signal ? { signal } : {}
+  );
 }
 
 /** Queues a sync of the user's subscriptions. 409 when one is running. */

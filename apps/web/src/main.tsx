@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider } from 'react-oidc-context';
-import { App } from './App';
+import { App } from './app/App';
 import { YOUTUBE_CALLBACK_PATH } from './api/youtube';
 import { createUserManager } from './auth/userManager';
 import { loadConfig } from './config';

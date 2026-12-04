@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SessionExpiredError } from '@/api/errors';
 import { YOUTUBE_CALLBACK_PATH, finishConnect } from '@/api/youtube';
 import { Button } from '@/components/ui/button';
-import { CenteredCard } from './CenteredCard';
+import { CenteredCard } from '@/screens/CenteredCard';
 
 type Callback =
   | { status: 'working'; code: string; state: string }
@@ -50,10 +50,10 @@ export function YouTubeCallbackScreen() {
       <Button
         className="w-full"
         onClick={() => {
-          window.location.replace('/');
+          window.location.replace('/settings');
         }}
       >
-        Back to feed
+        Back to settings
       </Button>
     </CenteredCard>
   );
@@ -74,7 +74,7 @@ function readCallback(): Callback {
   if (!code || !state) {
     return {
       status: 'error',
-      message: 'This link is incomplete. Start again from the feed.'
+      message: 'This link is incomplete. Start again from Settings.'
     };
   }
   return { status: 'working', code, state };

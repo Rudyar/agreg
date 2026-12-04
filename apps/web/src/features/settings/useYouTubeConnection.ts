@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { YouTubeConnection, YouTubeSubscription } from '@agreg/shared';
+import type { YouTubeConnection } from '@agreg/shared';
 import { SessionExpiredError, isAbortError } from '@/api/errors';
 import * as youtube from '@/api/youtube';
 
@@ -8,18 +8,9 @@ export type ConnectionState =
   | { status: 'error'; message: string }
   | { status: 'ready'; connection: YouTubeConnection };
 
-export type SubscriptionsState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; items: YouTubeSubscription[] };
-
 export function useYouTubeConnection() {
   const [connection, setConnection] = useState<ConnectionState>({
     status: 'loading'
-  });
-  const [subscriptions, setSubscriptions] = useState<SubscriptionsState>({
-    status: 'idle'
   });
   // Connect or disconnect in flight, and the error it ended with.
   const [busy, setBusy] = useState(false);
@@ -60,7 +51,6 @@ export function useYouTubeConnection() {
     setActionError(null);
     try {
       await youtube.disconnect();
-      setSubscriptions({ status: 'idle' });
       setConnection({
         status: 'ready',
         connection: { status: 'not_connected' }
@@ -72,27 +62,13 @@ export function useYouTubeConnection() {
     }
   }, []);
 
-  /** The followed channels saved by the last sync. */
-  const loadSubscriptions = useCallback(async () => {
-    setSubscriptions({ status: 'loading' });
-    try {
-      const { items } = await youtube.listSubscriptions();
-      setSubscriptions({ status: 'ready', items });
-    } catch (error) {
-      if (ignorable(error)) return;
-      setSubscriptions({ status: 'error', message: messageOf(error) });
-    }
-  }, []);
-
   return {
     connection,
-    subscriptions,
     busy,
     actionError,
     retry: reload,
     connect,
-    disconnect,
-    loadSubscriptions
+    disconnect
   };
 }
 

@@ -29,6 +29,7 @@ const Thumbnail = z.object({ url: z.string() });
 
 const SubscriptionsResponse = z.object({
   nextPageToken: z.string().optional(),
+  pageInfo: z.object({ totalResults: z.number().optional() }).optional(),
   items: z
     .array(
       z.object({
@@ -42,11 +43,19 @@ const SubscriptionsResponse = z.object({
     .optional()
 });
 
-/** One page of 50 subscriptions, sorted by channel name. */
+/**
+ * One page of 50 subscriptions (1 unit), in YouTube's default order. The
+ * paging is not reliable: a channel can be missing from every page, or on
+ * two. totalResults is YouTube's own count, to measure the gap.
+ */
 export async function listSubscriptions(
   accessToken: string,
   pageToken?: string
-): Promise<{ items: Creator[]; nextPageToken: string | null }> {
+): Promise<{
+  items: Creator[];
+  nextPageToken: string | null;
+  totalResults: number | null;
+}> {
   const result = await getYouTube(
     accessToken,
     '/subscriptions',
@@ -55,7 +64,6 @@ export async function listSubscriptions(
       part: 'snippet',
       mine: 'true',
       maxResults: '50',
-      order: 'alphabetical',
       ...(pageToken ? { pageToken } : {})
     }
   );
@@ -68,7 +76,8 @@ export async function listSubscriptions(
         ...(thumbnailUrl ? { thumbnailUrl } : {})
       };
     }),
-    nextPageToken: result.nextPageToken ?? null
+    nextPageToken: result.nextPageToken ?? null,
+    totalResults: result.pageInfo?.totalResults ?? null
   };
 }
 
@@ -108,6 +117,31 @@ export async function listUploadsPlaylists(
     if (uploads) playlists.set(channel.id, uploads);
   }
   return playlists;
+}
+
+/**
+ * Which of these channels (50 at most) the user is subscribed to, in one
+ * call (1 unit). Exact, unlike the paging of listSubscriptions: used to
+ * confirm a channel is really gone before removing it.
+ */
+export async function listSubscribedAmong(
+  accessToken: string,
+  channelIds: string[]
+): Promise<Set<string>> {
+  const result = await getYouTube(
+    accessToken,
+    '/subscriptions',
+    SubscriptionsResponse,
+    {
+      part: 'snippet',
+      mine: 'true',
+      forChannelId: channelIds.join(','),
+      maxResults: '50'
+    }
+  );
+  return new Set(
+    (result.items ?? []).map(({ snippet }) => snippet.resourceId.channelId)
+  );
 }
 
 const PlaylistItemsResponse = z.object({

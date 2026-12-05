@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GoogleApiError } from '../../../../src/youtube/infrastructure/google-http';
 import {
+  listSubscribedAmong,
+  listSubscriptions,
   listVideos,
   parseDuration
 } from '../../../../src/youtube/infrastructure/youtube-data-api';
@@ -92,5 +94,44 @@ describe('listVideos', () => {
     const error = await listVideos('key', ['v1']).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(GoogleApiError);
     expect(error).toMatchObject({ status: 403, code: 'quotaExceeded' });
+  });
+});
+
+const subscription = (channelId: string) => ({
+  snippet: { title: channelId, resourceId: { channelId } }
+});
+
+describe('listSubscriptions', () => {
+  it('uses the default order and returns the total', async () => {
+    answer(200, {
+      items: [subscription('c1')],
+      nextPageToken: 'p2',
+      pageInfo: { totalResults: 72 }
+    });
+    const page = await listSubscriptions('token');
+    expect(page).toEqual({
+      items: [{ channelId: 'c1', title: 'c1' }],
+      nextPageToken: 'p2',
+      totalResults: 72
+    });
+    const url = new URL(vi.mocked(fetch).mock.calls[0]?.[0] as string);
+    expect(url.searchParams.has('order')).toBe(false);
+  });
+});
+
+describe('listSubscribedAmong', () => {
+  it('asks for these channels only and returns the subscribed ones', async () => {
+    answer(200, { items: [subscription('c2')] });
+    expect(await listSubscribedAmong('token', ['c1', 'c2'])).toEqual(
+      new Set(['c2'])
+    );
+    const url = new URL(vi.mocked(fetch).mock.calls[0]?.[0] as string);
+    expect(url.searchParams.get('forChannelId')).toBe('c1,c2');
+    expect(url.searchParams.get('mine')).toBe('true');
+  });
+
+  it('treats a missing items list as none subscribed', async () => {
+    answer(200, {});
+    expect(await listSubscribedAmong('token', ['c1'])).toEqual(new Set());
   });
 });

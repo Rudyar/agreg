@@ -27,6 +27,7 @@ import {
 import { GoogleApiError } from '../../infrastructure/google-http';
 import {
   listRecentUploads,
+  listSubscribedAmong,
   listSubscriptions,
   listUploadsPlaylists
 } from '../../infrastructure/youtube-data-api';
@@ -47,7 +48,7 @@ const PARALLEL_PLAYLIST_CALLS = 5;
 /** Latest uploads read per channel. */
 const RECENT_UPLOADS = 10;
 
-/** channels.list accepts 50 ids per call. */
+/** channels.list and subscriptions.list accept 50 ids per call. */
 const CHANNELS_PER_CALL = 50;
 
 /**
@@ -62,16 +63,25 @@ export async function runUserSync(
   await markSyncRunning(table, userId);
 
   try {
-    const current = await readSubscriptions(config, userId);
-    if (!current) {
+    const subscriptions = await readSubscriptions(config, userId);
+    if (!subscriptions) {
       // Disconnected meanwhile: keep follows and feed for the next connect.
       await finishSyncRun(table, userId);
       console.log('user sync skipped: not connected', { userId });
       return;
     }
-    const { added, gone, toBackfill } = diffFollows(
-      await listFollows(table, userId),
-      current
+    const { accessToken, creators: current, totalResults } = subscriptions;
+    const stored = await listFollows(table, userId);
+    const { added, gone: missing } = diffFollows(stored, current);
+
+    // The paging drops channels at random: a stored follow missing from
+    // it is removed only once YouTube confirms it is gone.
+    const kept = await stillSubscribed(accessToken, missing);
+    const gone = missing.filter(channelId => !kept.has(channelId));
+    const following = [...current.map(creator => creator.channelId), ...kept];
+    const { toBackfill } = diffFollows(
+      stored,
+      following.map(channelId => ({ channelId }))
     );
 
     await inChunks(current, PARALLEL_WRITES, async creator => {
@@ -83,16 +93,19 @@ export async function runUserSync(
     const queued = await queueRecentUploads(
       config,
       userId,
-      current.map(creator => creator.channelId),
+      following,
       new Set(toBackfill)
     );
 
     await finishSyncRun(table, userId);
     console.log('user sync done', {
       userId,
-      following: current.length,
-      added: added.length,
-      removed: gone.length,
+      following: following.length,
+      listed: current.length,
+      totalResults,
+      added,
+      removed: gone,
+      keptAfterCheck: [...kept],
       backfilled: toBackfill.length,
       queuedVideos: queued
     });
@@ -104,14 +117,18 @@ export async function runUserSync(
 }
 
 /**
- * Every subscription, all pages, each channel once: YouTube's alphabetical
+ * Every subscription, all pages, each channel once: YouTube's
  * paging can return the same channel on two pages. Null when the user is
  * not connected: then the sync must change nothing.
  */
 async function readSubscriptions(
   config: UserSyncConfig,
   userId: string
-): Promise<Creator[] | null> {
+): Promise<{
+  accessToken: string;
+  creators: Creator[];
+  totalResults: number | null;
+} | null> {
   if (!(await getConnection(config.tableName, userId))) return null;
 
   let accessToken: string;
@@ -124,13 +141,29 @@ async function readSubscriptions(
   }
 
   const creators = new Map<string, Creator>();
+  let totalResults: number | null = null;
   let pageToken: string | undefined;
   do {
     const page = await listSubscriptions(accessToken, pageToken);
     for (const creator of page.items) creators.set(creator.channelId, creator);
+    totalResults = page.totalResults ?? totalResults;
     pageToken = page.nextPageToken ?? undefined;
   } while (pageToken);
-  return [...creators.values()];
+  return { accessToken, creators: [...creators.values()], totalResults };
+}
+
+/** The channels among these that the user is still subscribed to. */
+async function stillSubscribed(
+  accessToken: string,
+  channelIds: string[]
+): Promise<Set<string>> {
+  const subscribed = new Set<string>();
+  for (const group of chunk(channelIds, CHANNELS_PER_CALL)) {
+    for (const id of await listSubscribedAmong(accessToken, group)) {
+      subscribed.add(id);
+    }
+  }
+  return subscribed;
 }
 
 /**

@@ -30,10 +30,23 @@ export type VideoDetailsConfig = {
   apiKeyParam: string;
 };
 
-/** The public webhook: the signing secret and the queue it feeds. */
+/**
+ * The public webhook: the signing secret, the queue it feeds, and the table
+ * where hub verifications are recorded.
+ */
 export type WebhookConfig = {
+  tableName: string;
   secretParam: string;
   videoDetailsQueueUrl: string;
+};
+
+/** The hub-jobs worker: subscribes and unsubscribes channels at the hub. */
+export type HubJobsConfig = {
+  tableName: string;
+  /** hub.secret, the same one the webhook checks pushes with. */
+  secretParam: string;
+  /** hub.callback, the webhook URL, written to SSM by ApiStack. */
+  webhookUrlParam: string;
 };
 
 const Required = z.string().min(1);
@@ -63,14 +76,22 @@ const VideoDetailsEnv = z.object({
 });
 
 const WebhookEnv = z.object({
+  TABLE_NAME: Required,
   WEBHOOK_SECRET_PARAM_NAME: Required,
   VIDEO_DETAILS_QUEUE_URL: Required
+});
+
+const HubJobsEnv = z.object({
+  TABLE_NAME: Required,
+  WEBHOOK_SECRET_PARAM_NAME: Required,
+  WEBHOOK_URL_PARAM_NAME: Required
 });
 
 let youtubeConfig: YouTubeConfig | undefined;
 let userSyncConfig: UserSyncConfig | undefined;
 let videoDetailsConfig: VideoDetailsConfig | undefined;
 let webhookConfig: WebhookConfig | undefined;
+let hubJobsConfig: HubJobsConfig | undefined;
 
 /** Read from the Lambda environment once per container. */
 export function getYouTubeConfig(): YouTubeConfig {
@@ -113,11 +134,24 @@ export function getWebhookConfig(): WebhookConfig {
   if (!webhookConfig) {
     const env = readEnv(WebhookEnv);
     webhookConfig = {
+      tableName: env.TABLE_NAME,
       secretParam: env.WEBHOOK_SECRET_PARAM_NAME,
       videoDetailsQueueUrl: env.VIDEO_DETAILS_QUEUE_URL
     };
   }
   return webhookConfig;
+}
+
+export function getHubJobsConfig(): HubJobsConfig {
+  if (!hubJobsConfig) {
+    const env = readEnv(HubJobsEnv);
+    hubJobsConfig = {
+      tableName: env.TABLE_NAME,
+      secretParam: env.WEBHOOK_SECRET_PARAM_NAME,
+      webhookUrlParam: env.WEBHOOK_URL_PARAM_NAME
+    };
+  }
+  return hubJobsConfig;
 }
 
 function toGoogleAuthConfig(

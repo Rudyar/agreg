@@ -1,4 +1,5 @@
 // A creator is a YouTube channel someone follows.
+import type { HubSubscription } from './hub-subscription';
 
 export type Creator = {
   channelId: string;
@@ -10,4 +11,6 @@ export type Creator = {
 export type StoredCreator = Creator & {
   /** Last time its latest uploads were read. */
   lastCheckedAt?: string;
+  /** Its WebSub subscription at Google's hub, if one was ever asked. */
+  hub?: HubSubscription;
 };

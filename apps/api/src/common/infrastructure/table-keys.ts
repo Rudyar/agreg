@@ -7,7 +7,7 @@
 //   USER#<userId>               SYNC#youtube                     sync run (lock + status)
 //   USER#<userId>               FOLLOW#youtube#<channelId>       follow (+ GSI1)
 //   USER#<userId>               FEED#<publishedAt>#<itemId>      feed row
-//   CREATOR#youtube#<channelId> META                             creator
+//   CREATOR#youtube#<channelId> META                             creator (+ hub*: WebSub subscription)
 //   ITEM#<itemId>               META                             item (a video)
 //
 // GSI1 (KEYS_ONLY, sparse): GSI1PK = CREATOR#youtube#<channelId>,

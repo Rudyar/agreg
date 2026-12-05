@@ -140,3 +140,24 @@ export async function listFollowers(
   } while (startKey);
   return userIds;
 }
+
+/**
+ * Does anyone follow this channel? One GSI1 item is enough to know. GSI1 is
+ * eventually consistent: a follow written a second ago may not show yet,
+ * which is why hub-jobs messages wait 30 seconds.
+ */
+export async function hasFollowers(
+  tableName: string,
+  channelId: string
+): Promise<boolean> {
+  const result = await db.send(
+    new QueryCommand({
+      TableName: tableName,
+      IndexName: GSI1,
+      KeyConditionExpression: 'GSI1PK = :pk',
+      ExpressionAttributeValues: { ':pk': creatorPk(channelId) },
+      Limit: 1
+    })
+  );
+  return (result.Count ?? 0) > 0;
+}

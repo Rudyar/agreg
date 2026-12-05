@@ -3,6 +3,7 @@
 // it fails, and after 3 tries it lands in the dead-letter queue.
 import { z } from 'zod';
 import { chunk } from '../../common/async';
+import { CreatorFollowersChanged } from './events';
 
 /** video-details: one videos.list call accepts at most 50 ids. */
 export const MAX_IDS_PER_MESSAGE = 50;
@@ -27,6 +28,14 @@ export type VideoDetailsMessage = z.infer<typeof VideoDetailsMessage>;
 
 export function parseUserSyncMessage(body: string): UserSyncMessage {
   return UserSyncMessage.parse(JSON.parse(body));
+}
+
+/**
+ * hub-jobs queue: the detail of a CreatorFollowersChanged event, which the
+ * rule sends alone ($.detail).
+ */
+export function parseHubJobMessage(body: string): CreatorFollowersChanged {
+  return CreatorFollowersChanged.parse(JSON.parse(body));
 }
 
 export function parseVideoDetailsMessage(body: string): VideoDetailsMessage {

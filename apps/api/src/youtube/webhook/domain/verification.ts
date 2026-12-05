@@ -20,7 +20,8 @@ export type VerificationAnswer =
   /** Anything else: answered 404, the spec's refusal. */
   | { kind: 'refuse' };
 
-const FEED_HOSTS = new Set(['www.youtube.com', 'youtube.com']);
+const FEED_HOST = 'www.youtube.com';
+const FEED_HOSTS = new Set([FEED_HOST, 'youtube.com']);
 const FEED_PATH = '/xml/feeds/videos.xml';
 const MAX_CHALLENGE_LENGTH = 512;
 
@@ -77,4 +78,12 @@ export function channelOfTopic(topic: string | undefined): string | undefined {
   return ChannelId.safeParse(channelId).success && channelId
     ? channelId
     : undefined;
+}
+
+/**
+ * The feed URL of a channel, the topic we subscribe to. channelOfTopic above
+ * reads it back from the hub's verification.
+ */
+export function channelFeedUrl(channelId: string): string {
+  return `https://${FEED_HOST}${FEED_PATH}?channel_id=${channelId}`;
 }

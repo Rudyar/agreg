@@ -18,8 +18,22 @@ export const handler = async (event: APIGatewayProxyEventV2) => {
   }
 };
 
-function verify(event: APIGatewayProxyEventV2) {
-  const answer = verifySubscription(event.queryStringParameters ?? {});
+async function verify(event: APIGatewayProxyEventV2) {
+  let answer;
+  try {
+    answer = await verifySubscription(
+      getWebhookConfig(),
+      event.queryStringParameters ?? {}
+    );
+  } catch (error) {
+    console.error('webhook verification failed', {
+      error:
+        error instanceof Error ? `${error.name}: ${error.message}` : 'unknown'
+    });
+    // The hub retries a verification that failed on our side.
+    return emptyReturn(500);
+  }
+
   switch (answer.kind) {
     case 'accept':
       // The exact challenge, as plain text: JSON would add quotes and the

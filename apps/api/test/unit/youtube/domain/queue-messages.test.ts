@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseHubJobMessage,
   parseUserSyncMessage,
   parseVideoDetailsMessage,
   toVideoDetailsMessages
@@ -74,5 +75,30 @@ describe('toVideoDetailsMessages', () => {
 
   it('sends nothing for no ids', () => {
     expect(toVideoDetailsMessages([])).toEqual([]);
+  });
+});
+
+describe('parseHubJobMessage', () => {
+  const channelId = 'UCabcdefghijklmnopqrstuv';
+
+  it.each(['followed', 'unfollowed', 'repair'])(
+    'reads a %s message',
+    change => {
+      expect(parseHubJobMessage(JSON.stringify({ channelId, change }))).toEqual(
+        {
+          channelId,
+          change
+        }
+      );
+    }
+  );
+
+  it.each([
+    '{}',
+    JSON.stringify({ channelId, change: 'other' }),
+    JSON.stringify({ channelId: 'not-a-channel', change: 'followed' }),
+    'not json'
+  ])('rejects %s', body => {
+    expect(() => parseHubJobMessage(body)).toThrow();
   });
 });

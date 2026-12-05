@@ -15,6 +15,7 @@ import type { VideoDetailsMessage } from '../../domain/queue-messages';
 import { listFollowers } from '../../infrastructure/follows-repository';
 import { listVideos } from '../../infrastructure/youtube-data-api';
 import { planVideoBatch } from '../domain/fan-out-plan';
+import { belongsInFeed } from '../domain/feed-video';
 import { toItem } from '../domain/video-to-item';
 
 /** Writes sent to DynamoDB at the same time. */
@@ -28,10 +29,8 @@ export async function runVideoDetails(
   const apiKey = await getSecureParameter(config.apiKeyParam);
 
   // Always asked, even for known videos: that is how a new title arrives.
-  const videos = (await listVideos(apiKey, message.itemIds)).filter(
-    // Upcoming and live videos have no final duration: they come back later.
-    video => video.liveBroadcastContent === 'none'
-  );
+  const found = await listVideos(apiKey, message.itemIds);
+  const videos = found.filter(belongsInFeed);
   const items = videos.map(toItem);
   const known = await getItems(
     table,
@@ -78,6 +77,8 @@ export async function runVideoDetails(
   console.log('video details done', {
     requested: message.itemIds.length,
     items: items.length,
+    // Shorts, lives and upcoming videos.
+    skipped: found.length - videos.length,
     fannedOut: fannedOut.length,
     feedRows: entries.length,
     backfill: Boolean(message.backfillUserId)

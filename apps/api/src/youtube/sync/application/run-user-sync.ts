@@ -9,13 +9,13 @@ import { deleteFeedEntriesOfCreators } from '../../../feed/infrastructure/feed-r
 import { getAccessToken } from '../../connection/application/access-token';
 import { getConnection } from '../../connection/infrastructure/connection-repository';
 import type { UserSyncConfig } from '../../config';
-import type { Creator, StoredCreator } from '../../domain/creator';
+import type { Creator } from '../../domain/creator';
 import { NotConnectedError, ReconnectRequiredError } from '../../domain/errors';
+import { longFormPlaylistId } from '../../domain/ids';
 import { toVideoDetailsMessages } from '../../domain/queue-messages';
 import {
   getCreators,
   markCreatorChecked,
-  setUploadsPlaylist,
   upsertCreator
 } from '../../infrastructure/creators-repository';
 import {
@@ -28,8 +28,7 @@ import { GoogleApiError } from '../../infrastructure/google-http';
 import {
   listRecentUploads,
   listSubscribedAmong,
-  listSubscriptions,
-  listUploadsPlaylists
+  listSubscriptions
 } from '../../infrastructure/youtube-data-api';
 import { selectCreatorsToCheck } from '../domain/creators-to-check';
 import { diffFollows } from '../domain/follows-diff';
@@ -48,7 +47,7 @@ const PARALLEL_PLAYLIST_CALLS = 5;
 /** Latest uploads read per channel. */
 const RECENT_UPLOADS = 10;
 
-/** channels.list and subscriptions.list accept 50 ids per call. */
+/** subscriptions.list accepts 50 ids per call. */
 const CHANNELS_PER_CALL = 50;
 
 /**
@@ -205,16 +204,14 @@ async function queueRecentUploads(
   if (due.length === 0) return 0;
 
   const apiKey = await getSecureParameter(config.apiKeyParam);
-  const playlists = await uploadsPlaylists(table, apiKey, creators, due);
 
   const backfillIds: string[] = [];
   const routineIds: string[] = [];
   await inChunks(due, PARALLEL_PLAYLIST_CALLS, async channelId => {
-    const playlistId = playlists.get(channelId);
-    if (!playlistId) return;
+    // Long-form only: Shorts never reach the queue from here.
     const videoIds = await listRecentUploads(
       apiKey,
-      playlistId,
+      longFormPlaylistId(channelId),
       RECENT_UPLOADS
     );
     (toBackfill.has(channelId) ? backfillIds : routineIds).push(...videoIds);
@@ -235,34 +232,6 @@ async function queueRecentUploads(
     markCreatorChecked(table, channelId, checkedAt)
   );
   return backfillIds.length + routineIds.length;
-}
-
-/**
- * The uploads playlist of each due channel. Read from YouTube only for the
- * channels that never had it, 50 per call, then stored for good.
- */
-async function uploadsPlaylists(
-  table: string,
-  apiKey: string,
-  creators: StoredCreator[],
-  due: string[]
-): Promise<Map<string, string>> {
-  const known = new Map<string, string>();
-  for (const creator of creators) {
-    if (creator.uploadsPlaylistId) {
-      known.set(creator.channelId, creator.uploadsPlaylistId);
-    }
-  }
-
-  const missing = due.filter(channelId => !known.has(channelId));
-  for (const group of chunk(missing, CHANNELS_PER_CALL)) {
-    const found = await listUploadsPlaylists(apiKey, group);
-    await inChunks([...found], PARALLEL_WRITES, async ([channelId, id]) => {
-      await setUploadsPlaylist(table, channelId, id);
-      known.set(channelId, id);
-    });
-  }
-  return known;
 }
 
 /** Errors that end the run as failed instead of being retried. */

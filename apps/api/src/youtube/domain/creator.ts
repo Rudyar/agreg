@@ -8,7 +8,6 @@ export type Creator = {
 
 /** A creator row as stored, with what the uploads check needs. */
 export type StoredCreator = Creator & {
-  uploadsPlaylistId?: string;
   /** Last time its latest uploads were read. */
   lastCheckedAt?: string;
 };

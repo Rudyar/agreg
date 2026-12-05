@@ -1,5 +1,5 @@
 // YouTube Data API v3. As the user (OAuth access token): their channel and
-// subscriptions. Public data (API key): channels, playlists, videos.
+// subscriptions. Public data (API key): playlists, videos.
 import { z } from 'zod';
 import type { Creator } from '../domain/creator';
 import type { Video } from '../domain/video';
@@ -81,44 +81,6 @@ export async function listSubscriptions(
   };
 }
 
-const UploadsResponse = z.object({
-  items: z
-    .array(
-      z.object({
-        id: z.string(),
-        contentDetails: z
-          .object({
-            relatedPlaylists: z
-              .object({ uploads: z.string().optional() })
-              .optional()
-          })
-          .optional()
-      })
-    )
-    .optional()
-});
-
-/**
- * The "uploads" playlist of up to 50 channels, in one call (1 unit).
- * Channels that no longer exist are absent from the map.
- */
-export async function listUploadsPlaylists(
-  apiKey: string,
-  channelIds: string[]
-): Promise<Map<string, string>> {
-  const result = await getPublicYouTube(apiKey, '/channels', UploadsResponse, {
-    part: 'contentDetails',
-    id: channelIds.join(','),
-    maxResults: '50'
-  });
-  const playlists = new Map<string, string>();
-  for (const channel of result.items ?? []) {
-    const uploads = channel.contentDetails?.relatedPlaylists?.uploads;
-    if (uploads) playlists.set(channel.id, uploads);
-  }
-  return playlists;
-}
-
 /**
  * Which of these channels (50 at most) the user is subscribed to, in one
  * call (1 unit). Exact, unlike the paging of listSubscriptions: used to
@@ -150,7 +112,7 @@ const PlaylistItemsResponse = z.object({
     .optional()
 });
 
-/** Ids of the latest videos of an uploads playlist (1 unit). */
+/** Ids of the latest videos of a playlist (1 unit). */
 export async function listRecentUploads(
   apiKey: string,
   playlistId: string,
@@ -169,7 +131,8 @@ export async function listRecentUploads(
     );
     return (result.items ?? []).map(item => item.contentDetails.videoId);
   } catch (error) {
-    // A channel that never uploaded has no playlist yet: nothing to read.
+    // No playlist (a channel that never uploaded, or only Shorts for the
+    // long-form one): nothing to read.
     if (error instanceof GoogleApiError && error.status === 404) return [];
     throw error;
   }

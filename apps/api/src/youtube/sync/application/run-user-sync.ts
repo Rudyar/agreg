@@ -1,15 +1,17 @@
 // user-sync: make the stored follows match what YouTube says the user
-// follows, then queue the latest uploads of the channels that need a check.
+// follows, queue the latest uploads of the channels that need a check, and
+// tell hub-jobs which channels changed (CreatorFollowersChanged).
 // Every step can run twice safely, because SQS may deliver the same message
 // twice.
 import { chunk, inChunks } from '../../../common/async';
+import { publishEvents } from '../../../common/infrastructure/events';
 import { sendJsonBatch } from '../../../common/infrastructure/sqs';
 import { getSecureParameter } from '../../../common/infrastructure/ssm';
 import { deleteFeedEntriesOfCreators } from '../../../feed/infrastructure/feed-rows-repository';
 import { getAccessToken } from '../../connection/application/access-token';
 import { getConnection } from '../../connection/infrastructure/connection-repository';
 import type { UserSyncConfig } from '../../config';
-import type { Creator } from '../../domain/creator';
+import type { Creator, StoredCreator } from '../../domain/creator';
 import { NotConnectedError, ReconnectRequiredError } from '../../domain/errors';
 import { longFormPlaylistId } from '../../domain/ids';
 import { toVideoDetailsMessages } from '../../domain/queue-messages';
@@ -30,6 +32,7 @@ import {
   listSubscribedAmong,
   listSubscriptions
 } from '../../infrastructure/youtube-data-api';
+import { selectChannelEvents } from '../domain/channel-events';
 import { selectCreatorsToCheck } from '../domain/creators-to-check';
 import { diffFollows } from '../domain/follows-diff';
 import type { SyncError } from '../domain/sync-run';
@@ -89,12 +92,23 @@ export async function runUserSync(
     });
     await removeFollows(table, userId, gone);
 
+    const creators = await getCreators(table, following);
     const queued = await queueRecentUploads(
       config,
       userId,
-      following,
+      creators,
       new Set(toBackfill)
     );
+
+    // After the follow writes: hub-jobs reads them to decide. Before
+    // finishSyncRun: if the publish fails, SQS retries the whole sync.
+    const events = selectChannelEvents({
+      added,
+      gone,
+      followed: creators,
+      now: new Date()
+    });
+    await publishEvents(config.eventBusName, events);
 
     await finishSyncRun(table, userId);
     console.log('user sync done', {
@@ -106,7 +120,8 @@ export async function runUserSync(
       removed: gone,
       keptAfterCheck: [...kept],
       backfilled: toBackfill.length,
-      queuedVideos: queued
+      queuedVideos: queued,
+      hubEvents: events.length
     });
   } catch (error) {
     const reason = expectedFailure(error);
@@ -190,11 +205,10 @@ async function removeFollows(table: string, userId: string, gone: string[]) {
 async function queueRecentUploads(
   config: UserSyncConfig,
   userId: string,
-  channelIds: string[],
+  creators: StoredCreator[],
   toBackfill: ReadonlySet<string>
 ): Promise<number> {
   const table = config.tableName;
-  const creators = await getCreators(table, channelIds);
   const due = selectCreatorsToCheck(
     creators,
     toBackfill,

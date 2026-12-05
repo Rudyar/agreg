@@ -22,6 +22,8 @@ export type UserSyncConfig = GoogleAuthConfig & {
   videoDetailsQueueUrl: string;
   /** A channel is checked for new uploads at most this often. */
   recheckMinutes: number;
+  /** The EventBridge bus it publishes CreatorFollowersChanged on. */
+  eventBusName: string;
 };
 
 /** The video-details worker: public video data only, no user. */
@@ -67,7 +69,8 @@ const YouTubeEnv = GoogleAuthEnv.extend({
 const UserSyncEnv = GoogleAuthEnv.extend({
   YOUTUBE_API_KEY_PARAM_NAME: Required,
   VIDEO_DETAILS_QUEUE_URL: Required,
-  CREATOR_RECHECK_MINUTES: z.coerce.number().positive()
+  CREATOR_RECHECK_MINUTES: z.coerce.number().positive(),
+  EVENT_BUS_NAME: Required
 });
 
 const VideoDetailsEnv = z.object({
@@ -113,7 +116,8 @@ export function getUserSyncConfig(): UserSyncConfig {
       ...toGoogleAuthConfig(env),
       apiKeyParam: env.YOUTUBE_API_KEY_PARAM_NAME,
       videoDetailsQueueUrl: env.VIDEO_DETAILS_QUEUE_URL,
-      recheckMinutes: env.CREATOR_RECHECK_MINUTES
+      recheckMinutes: env.CREATOR_RECHECK_MINUTES,
+      eventBusName: env.EVENT_BUS_NAME
     };
   }
   return userSyncConfig;

@@ -9,6 +9,7 @@
   "dependencies": {
     "@agreg/shared": "*",
     "@aws-sdk/client-dynamodb": "^3.1177.0",
+    "@aws-sdk/client-eventbridge": "^3.1185.0",
     "@aws-sdk/client-sqs": "^3.1184.0",
     "@aws-sdk/client-ssm": "^3.1177.0",
     "@aws-sdk/lib-dynamodb": "^3.1177.0",

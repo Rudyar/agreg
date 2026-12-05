@@ -11,6 +11,7 @@ import { createLogGroup } from '../shared/logs';
 
 export type WebhookRoutesProps = {
   stage: 'dev' | 'prod';
+  table: cdk.aws_dynamodb.ITableV2;
   httpApi: apigwv2.HttpApi;
   videoDetailsQueue: sqs.IQueue;
 };
@@ -19,12 +20,12 @@ export class WebhookRoutes extends Construct {
   constructor(scope: Construct, id: string, props: WebhookRoutesProps) {
     super(scope, id);
 
-    const { stage, httpApi, videoDetailsQueue } = props;
+    const { stage, table, httpApi, videoDetailsQueue } = props;
     const fnName = `youtube-webhook-${stage}-agreg`;
     const webhookSecret = getWebHookSecret(this, stage);
     const logGroups = createLogGroup(this, {
       fnName,
-      stage: props.stage
+      stage
     });
 
     const fn = new NodejsFunction(this, 'Fn', {
@@ -42,6 +43,7 @@ export class WebhookRoutes extends Construct {
       timeout: cdk.Duration.seconds(5),
       environment: {
         STAGE: stage,
+        TABLE_NAME: table.tableName,
         VIDEO_DETAILS_QUEUE_URL: videoDetailsQueue.queueUrl,
         WEBHOOK_SECRET_PARAM_NAME: webhookSecret.parameterName
       },
@@ -57,7 +59,8 @@ export class WebhookRoutes extends Construct {
       authorizationScopes: []
     });
     // Set throttling limits for the webhook route
-    const cfnStage = httpApi.defaultStage?.node.defaultChild as apigwv2.CfnStage;
+    const cfnStage = httpApi.defaultStage?.node
+      .defaultChild as apigwv2.CfnStage;
     const limits = { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 };
     cfnStage.addPropertyOverride('RouteSettings', {
       ['GET /youtube/webhook']: limits,
@@ -68,6 +71,7 @@ export class WebhookRoutes extends Construct {
     }
 
     webhookSecret.grantRead(fn);
+    table.grant(fn, 'dynamodb:UpdateItem');
     videoDetailsQueue.grantSendMessages(fn);
   }
 }

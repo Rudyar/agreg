@@ -30,3 +30,10 @@ export function getWebHookSecret(scope: Construct, stage: 'dev' | 'prod') {
     `/agreg/${stage}/youtube/webhook-secret`
   );
 }
+export function getWebhookUrl(scope: Construct, stage: 'dev' | 'prod') {
+  return ssm.StringParameter.fromStringParameterName(
+    scope,
+    'WebhookUrl',
+    `/agreg/${stage}/youtube/webhook-url`
+  );
+}

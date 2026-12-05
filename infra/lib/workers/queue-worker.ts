@@ -15,6 +15,7 @@ export type QueueWorkerProps = {
   memorySize: number;
   batchSize: number;
   maxConcurrency: number;
+  deliveryDelay?: cdk.Duration;
   environment: Record<string, string>;
   alertsTopic: sns.ITopic;
 };
@@ -43,6 +44,7 @@ export class QueueWorker extends Construct {
       queueName: `${props.name}-queue-${props.stage}-agreg`,
       visibilityTimeout: cdk.Duration.seconds(workerTimeout.toSeconds() * 6),
       retentionPeriod: cdk.Duration.days(1),
+      deliveryDelay: props.deliveryDelay,
       deadLetterQueue: {
         maxReceiveCount: 3,
         queue: dlq

@@ -10,9 +10,12 @@ process.loadEnvFile('../.env');
 
 const app = new cdk.App();
 
-const stage = app.node.tryGetContext('stage') ?? process.env['STAGE'];
-if (!['dev', 'prod'].includes(stage)) {
-  throw new Error(`Invalid stage: ${stage}. Must be one of 'dev' or 'prod'.`);
+// tryGetContext returns any: read it as unknown, then narrow to the stage.
+const stage: unknown = app.node.tryGetContext('stage') ?? process.env['STAGE'];
+if (stage !== 'dev' && stage !== 'prod') {
+  throw new Error(
+    `Invalid stage: ${String(stage)}. Must be one of 'dev' or 'prod'.`
+  );
 }
 
 const env = {

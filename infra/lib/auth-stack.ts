@@ -35,9 +35,12 @@ export class AuthStack extends cdk.Stack {
       'GoogleProvider',
       {
         userPool: newUserPool,
-        // Secret to manage in AWS SM later.
         clientId: process.env['GOOGLE_CLIENT_ID'] ?? '',
-        clientSecret: process.env['GOOGLE_CLIENT_SECRET'] ?? '',
+        // Plain text in the template, as before. Cognito does not accept an
+        // SSM SecureString reference here.
+        clientSecretValue: cdk.SecretValue.unsafePlainText(
+          process.env['GOOGLE_CLIENT_SECRET'] ?? ''
+        ),
         scopes: ['profile', 'email', 'openid'],
         attributeMapping: {
           email: cognito.ProviderAttribute.GOOGLE_EMAIL,

@@ -76,12 +76,12 @@ export class DailySchedule extends Construct {
         retryAttempts: 3,
         maxEventAge: cdk.Duration.minutes(30)
       }),
-      enabled: false // turned on in 12.12, after a manual run
+      enabled: true
     });
 
     const alarmAction = new actions.SnsAction(alertsTopic);
 
-    fn.metricErrors({ period: cdk.Duration.days(1) })
+    fn.metricErrors({ period: cdk.Duration.hours(1) })
       .createAlarm(this, 'ErrorsAlarm', {
         alarmName: `youtube-schedule-errors-alarm-${stage}-agreg`,
         threshold: 1,

@@ -12,6 +12,9 @@
 //
 // GSI1 (KEYS_ONLY, sparse): GSI1PK = CREATOR#youtube#<channelId>,
 // GSI1SK = USER#<userId>, only on follow rows: the followers of a channel.
+//
+// GSI2 (KEYS_ONLY, sparse): GSI2PK = CONNECTED#youtube, GSI2SK = connectedAt,
+// only on connection rows while connected: the users the daily job syncs.
 
 export const userPk = (userId: string) => `USER#${userId}`;
 export const userIdOf = (pk: string) => pk.slice('USER#'.length);
@@ -40,3 +43,7 @@ export const itemKey = (itemId: string) => ({
 });
 
 export const GSI1 = 'GSI1';
+
+export const GSI2 = 'GSI2';
+/** GSI2PK of every connected YouTube connection row. */
+export const CONNECTED_LIST = 'CONNECTED#youtube';

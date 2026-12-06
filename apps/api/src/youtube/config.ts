@@ -51,6 +51,13 @@ export type HubJobsConfig = {
   webhookUrlParam: string;
 };
 
+/** The daily schedule job: lists connected users, queues their syncs. */
+export type ScheduleConfig = {
+  tableName: string;
+  /** The EventBridge bus it publishes UserSyncDue on. */
+  eventBusName: string;
+};
+
 const Required = z.string().min(1);
 
 const GoogleAuthEnv = z.object({
@@ -90,11 +97,17 @@ const HubJobsEnv = z.object({
   WEBHOOK_URL_PARAM_NAME: Required
 });
 
+const ScheduleEnv = z.object({
+  TABLE_NAME: Required,
+  EVENT_BUS_NAME: Required
+});
+
 let youtubeConfig: YouTubeConfig | undefined;
 let userSyncConfig: UserSyncConfig | undefined;
 let videoDetailsConfig: VideoDetailsConfig | undefined;
 let webhookConfig: WebhookConfig | undefined;
 let hubJobsConfig: HubJobsConfig | undefined;
+let scheduleConfig: ScheduleConfig | undefined;
 
 /** Read from the Lambda environment once per container. */
 export function getYouTubeConfig(): YouTubeConfig {
@@ -156,6 +169,17 @@ export function getHubJobsConfig(): HubJobsConfig {
     };
   }
   return hubJobsConfig;
+}
+
+export function getScheduleConfig(): ScheduleConfig {
+  if (!scheduleConfig) {
+    const env = readEnv(ScheduleEnv);
+    scheduleConfig = {
+      tableName: env.TABLE_NAME,
+      eventBusName: env.EVENT_BUS_NAME
+    };
+  }
+  return scheduleConfig;
 }
 
 function toGoogleAuthConfig(

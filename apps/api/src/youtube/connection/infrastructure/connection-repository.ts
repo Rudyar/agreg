@@ -1,5 +1,6 @@
 // The YouTube connection: USER#<userId> / YOUTUBE#CONNECTION. Holds the
-// encrypted refresh token.
+// encrypted refresh token. While connected, the row is also in GSI2, the list
+// of users the daily job syncs.
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import {
   DeleteCommand,
@@ -9,6 +10,7 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 import { db } from '../../../common/infrastructure/dynamo';
 import {
+  CONNECTED_LIST,
   CONNECTION_SK,
   userPk
 } from '../../../common/infrastructure/table-keys';
@@ -57,6 +59,7 @@ export async function saveConnection(
     channelTitle: string;
   }
 ): Promise<void> {
+  const connectedAt = new Date().toISOString();
   await db.send(
     new PutCommand({
       TableName: tableName,
@@ -65,13 +68,18 @@ export async function saveConnection(
         SK: CONNECTION_SK,
         status: 'connected',
         ...value,
-        connectedAt: new Date().toISOString()
+        connectedAt,
+        GSI2PK: CONNECTED_LIST,
+        GSI2SK: connectedAt
       }
     })
   );
 }
 
-/** Drops the dead token and flags the connection. No-op if it is gone. */
+/**
+ * Drops the dead token, flags the connection and takes it out of the daily
+ * sync list. No-op if it is gone.
+ */
 export async function markNeedsReconnect(
   tableName: string,
   userId: string
@@ -82,7 +90,8 @@ export async function markNeedsReconnect(
         TableName: tableName,
         Key: { PK: userPk(userId), SK: CONNECTION_SK },
         // status is a DynamoDB reserved word, hence the #status alias.
-        UpdateExpression: 'SET #status = :status REMOVE refreshTokenCiphertext',
+        UpdateExpression:
+          'SET #status = :status REMOVE refreshTokenCiphertext, GSI2PK, GSI2SK',
         ConditionExpression: 'attribute_exists(PK)',
         ExpressionAttributeNames: { '#status': 'status' },
         ExpressionAttributeValues: { ':status': 'needs_reconnect' }

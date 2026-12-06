@@ -1,4 +1,4 @@
-// The events user-sync publishes on the EventBridge bus. The strings are the
+// The events published on the EventBridge bus. The strings are the
 // contract with the rules written in CDK (infra/lib/workers-stack.ts): they
 // must match character for character, or nothing is delivered and nothing
 // fails.
@@ -26,3 +26,12 @@ export const CreatorFollowersChanged = z.object({
   change: FollowersChange
 });
 export type CreatorFollowersChanged = z.infer<typeof CreatorFollowersChanged>;
+
+/** Source of the events the daily schedule job publishes. */
+export const JOB_SOURCE = 'agreg.job';
+
+/**
+ * This user is due for a sync. The rule sends the detail alone to the
+ * user-sync queue, so the detail is a UserSyncMessage: { userId }.
+ */
+export const USER_SYNC_DUE = 'UserSyncDue';

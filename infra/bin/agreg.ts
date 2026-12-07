@@ -6,10 +6,14 @@ import { ApiStack } from '../lib/api-stack';
 import { AuthStack } from '../lib/auth-stack';
 import { WorkersStack } from '../lib/workers-stack';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
+import { WebStack } from '../lib/web-stack';
 
 process.loadEnvFile('../.env');
 
 const app = new cdk.App();
+const webOrigins = ['http://localhost:5173', process.env['WEB_ORIGIN']].filter(
+  (origin): origin is string => Boolean(origin)
+);
 
 // tryGetContext returns any: read it as unknown, then narrow to the stage.
 const stage: unknown = app.node.tryGetContext('stage') ?? process.env['STAGE'];
@@ -59,16 +63,23 @@ const workersStack = new WorkersStack(app, `WorkersStack-${stage}`, {
 const authStack = new AuthStack(app, `AuthStack-${stage}`, {
   stage,
   googleClientId: env.googleClientId,
-  googleClientSecret
+  googleClientSecret,
+  webOrigins
 });
 
-new ApiStack(app, `ApiStack-${stage}`, {
+const apiStack = new ApiStack(app, `ApiStack-${stage}`, {
   stage,
   table: storageStack.table,
+  webOrigins,
   userPool: authStack.userPool,
   userPoolClient: authStack.userPoolClient,
   googleClientId: env.googleClientId,
   userSyncQueue: workersStack.userSync,
   videoDetailsQueue: workersStack.videoDetails,
   playlistsSyncQueue: workersStack.playlistsSync
+});
+
+new WebStack(app, `WebStack-${stage}`, {
+  stage,
+  httpApi: apiStack.httpApi
 });

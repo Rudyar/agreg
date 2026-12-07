@@ -6,6 +6,7 @@ export type AuthStackProps = {
   stage: 'dev' | 'prod';
   googleClientId: string;
   googleClientSecret: string;
+  webOrigins: string[];
 } & cdk.StackProps;
 
 export class AuthStack extends cdk.Stack {
@@ -15,7 +16,7 @@ export class AuthStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: AuthStackProps) {
     super(scope, id, props);
 
-    const { stage } = props;
+    const { stage, webOrigins } = props;
 
     const newUserPool = new cognito.UserPool(this, 'UserPool', {
       userPoolName: `agreg-${stage}`,
@@ -61,8 +62,8 @@ export class AuthStack extends cdk.Stack {
           cognito.OAuthScope.EMAIL,
           cognito.OAuthScope.PROFILE
         ],
-        callbackUrls: ['http://localhost:5173/auth/callback'],
-        logoutUrls: ['http://localhost:5173/']
+        callbackUrls: webOrigins.map(origin => `${origin}/auth/callback`),
+        logoutUrls: webOrigins.map(origin => `${origin}/`)
       },
       supportedIdentityProviders: [
         cognito.UserPoolClientIdentityProvider.GOOGLE

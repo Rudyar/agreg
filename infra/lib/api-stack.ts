@@ -12,6 +12,7 @@ import { LibraryRoutes } from './api/library-routes';
 export type ApiStackProps = {
   stage: 'dev' | 'prod';
   table: dynamodb.ITableV2;
+  webOrigins: string[];
   userPool: cdk.aws_cognito.IUserPool;
   userPoolClient: cdk.aws_cognito.IUserPoolClient;
   googleClientId: string;
@@ -21,10 +22,12 @@ export type ApiStackProps = {
 } & cdk.StackProps;
 
 export class ApiStack extends cdk.Stack {
+  public readonly httpApi: apigwv2.IHttpApi;
+
   constructor(scope: Construct, id: string, props: ApiStackProps) {
     super(scope, id, props);
 
-    const { stage, table } = props;
+    const { stage, table, webOrigins } = props;
 
     const authorizer = new HttpUserPoolAuthorizer(
       'CognitoAuthorizer',
@@ -61,6 +64,7 @@ export class ApiStack extends cdk.Stack {
     new YoutubeRoutes(this, 'Youtube', {
       stage,
       table,
+      webOrigins,
       httpApi,
       googleClientId: props.googleClientId,
       userSyncQueue: props.userSyncQueue
@@ -90,6 +94,8 @@ export class ApiStack extends cdk.Stack {
       stringValue: `${httpApi.apiEndpoint}/youtube/webhook`,
       description: 'Callback URL sent to the WebSub hub'
     });
+
+    this.httpApi = httpApi;
 
     new cdk.CfnOutput(this, 'ApiUrl', { value: httpApi.apiEndpoint });
     new cdk.CfnOutput(this, 'WebhookUrl', {

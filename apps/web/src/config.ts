@@ -1,4 +1,4 @@
-// Public values only. They come from apps/web/.env.local (see .env.example).
+// Public values only. They come from apps/web/.env (see .env.example).
 
 export type AppConfig = {
   /** https://cognito-idp.<region>.amazonaws.com/<UserPoolId> */

@@ -15,13 +15,15 @@ export type YoutubeRoutesProps = {
   httpApi: apigwv2.HttpApi;
   googleClientId: string;
   userSyncQueue: cdk.aws_sqs.IQueue;
+  webOrigins: string[];
 };
 
 export class YoutubeRoutes extends Construct {
   constructor(scope: Construct, id: string, props: YoutubeRoutesProps) {
     super(scope, id);
 
-    const { stage, table, httpApi, googleClientId, userSyncQueue } = props;
+    const { stage, table, httpApi, googleClientId, userSyncQueue, webOrigins } =
+      props;
     const fnName = `youtube-${stage}-agreg`;
 
     const { googleClientSecret, googleTokenKey } = getGoogleSecrets(
@@ -50,7 +52,9 @@ export class YoutubeRoutes extends Construct {
         GOOGLE_CLIENT_ID: googleClientId,
         GOOGLE_CLIENT_SECRET_PARAM_NAME: googleClientSecret.parameterName,
         GOOGLE_TOKEN_KEY_PARAM_NAME: googleTokenKey.parameterName,
-        YOUTUBE_REDIRECT_URIS: 'http://localhost:5173/youtube/callback',
+        YOUTUBE_REDIRECT_URIS: webOrigins
+          .map(origin => `${origin}/youtube/callback`)
+          .join(','),
         USER_SYNC_QUEUE_URL: userSyncQueue.queueUrl
       },
       bundling: { minify: true }

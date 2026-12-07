@@ -4,6 +4,8 @@ import { YOUTUBE_CALLBACK_PATH } from '@/api/youtube';
 import { useCrossTabSync } from '@/auth/useCrossTabSync';
 import { FeedPage } from '@/features/feed/FeedPage';
 import { FollowingPage } from '@/features/following/FollowingPage';
+import { CollectionPage } from '@/features/library/CollectionPage';
+import { LibraryPage } from '@/features/library/LibraryPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { YouTubeCallbackScreen } from '@/features/settings/YouTubeCallbackScreen';
 import { AuthErrorScreen } from '@/screens/AuthErrorScreen';
@@ -34,6 +36,11 @@ export function App() {
           <Route element={<AppShell user={user} />}>
             <Route index element={<FeedPage />} />
             <Route path="following" element={<FollowingPage />} />
+            <Route path="library" element={<LibraryPage />} />
+            <Route
+              path="library/:source/:externalId"
+              element={<CollectionPage />}
+            />
             <Route path="settings" element={<SettingsPage user={user} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

@@ -11,6 +11,8 @@ export type SourceInfo = {
   itemUrl: (externalId: string) => string;
   /** Link to the creator (channel, artist, account). */
   creatorUrl: (externalId: string) => string;
+  /** Link to a collection (playlist) on the source. */
+  collectionUrl: (externalId: string) => string;
   /** URL of the in-app player, or null when the source has none. */
   embedUrl: (externalId: string) => string | null;
 };

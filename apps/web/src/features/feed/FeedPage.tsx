@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { CircleAlert, RefreshCw } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -12,13 +11,12 @@ import {
 } from '@/components/ui/card';
 import { PlayerDialog } from '@/features/player/PlayerDialog';
 import { useYouTubeConnection } from '@/features/settings/useYouTubeConnection';
+import { GRID } from './grid';
 import { groupByDay } from './groupByDay';
 import { ItemCard, ItemCardSkeleton } from './ItemCard';
+import { LoadMore } from './LoadMore';
 import { useFeed } from './useFeed';
 import { useSync } from './useSync';
-
-const GRID =
-  'grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
 
 export function FeedPage() {
   const { state, retry, refresh, loadMore } = useFeed();
@@ -160,45 +158,5 @@ function EmptyFeed({
         </CardFooter>
       )}
     </Card>
-  );
-}
-
-/** Loads the next page when it scrolls into view, or on click. */
-function LoadMore({
-  loading,
-  auto,
-  onLoad
-}: {
-  loading: boolean;
-  auto: boolean;
-  onLoad: () => void;
-}) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const onLoadRef = useRef(onLoad);
-  useEffect(() => {
-    onLoadRef.current = onLoad;
-  });
-
-  useEffect(() => {
-    const element = ref.current;
-    // A fresh observer after each page reports at once if the button is
-    // still in view, so a tall screen keeps filling.
-    if (!element || !auto || loading) return;
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries.some(entry => entry.isIntersecting)) onLoadRef.current();
-      },
-      { rootMargin: '600px 0px' }
-    );
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
-  }, [auto, loading]);
-
-  return (
-    <Button ref={ref} variant="outline" disabled={loading} onClick={onLoad}>
-      {loading ? 'Loading…' : 'Load more'}
-    </Button>
   );
 }

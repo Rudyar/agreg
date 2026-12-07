@@ -31,3 +31,8 @@ export function formatDuration(totalSeconds: number): string {
   const ss = String(s).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
+
+/** 1 -> "1 video", 12 -> "12 videos" */
+export function formatVideoCount(count: number): string {
+  return `${count} ${count === 1 ? 'video' : 'videos'}`;
+}

@@ -23,7 +23,8 @@ export function AppShell({ user }: { user: User }) {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end
+                // Library stays active on a playlist page; Feed only on /.
+                end={item.to === '/'}
                 className={({ isActive }) =>
                   buttonVariants({ variant: isActive ? 'secondary' : 'ghost' })
                 }

@@ -26,6 +26,17 @@ export const VideoDetailsMessage = z.object({
 });
 export type VideoDetailsMessage = z.infer<typeof VideoDetailsMessage>;
 
+/**
+ * playlists-sync queue: copy this user's playlists. Sent by the Refresh
+ * button and, every day, by the UserSyncDue rule ($.detail).
+ */
+export const PlaylistsSyncMessage = z.object({ userId: Id });
+export type PlaylistsSyncMessage = z.infer<typeof PlaylistsSyncMessage>;
+
+export function parsePlaylistsSyncMessage(body: string): PlaylistsSyncMessage {
+  return PlaylistsSyncMessage.parse(JSON.parse(body));
+}
+
 export function parseUserSyncMessage(body: string): UserSyncMessage {
   return UserSyncMessage.parse(JSON.parse(body));
 }

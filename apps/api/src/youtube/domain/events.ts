@@ -32,6 +32,7 @@ export const JOB_SOURCE = 'agreg.job';
 
 /**
  * This user is due for a sync. The rule sends the detail alone to the
- * user-sync queue, so the detail is a UserSyncMessage: { userId }.
+ * user-sync and playlists-sync queues, so the detail is { userId }, both a
+ * UserSyncMessage and a PlaylistsSyncMessage.
  */
 export const USER_SYNC_DUE = 'UserSyncDue';

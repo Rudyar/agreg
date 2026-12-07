@@ -58,6 +58,9 @@ export type ScheduleConfig = {
   eventBusName: string;
 };
 
+/** The playlists-sync worker: the user's playlists, as the user. */
+export type PlaylistsSyncConfig = GoogleAuthConfig;
+
 const Required = z.string().min(1);
 
 const GoogleAuthEnv = z.object({
@@ -108,6 +111,7 @@ let videoDetailsConfig: VideoDetailsConfig | undefined;
 let webhookConfig: WebhookConfig | undefined;
 let hubJobsConfig: HubJobsConfig | undefined;
 let scheduleConfig: ScheduleConfig | undefined;
+let playlistsSyncConfig: PlaylistsSyncConfig | undefined;
 
 /** Read from the Lambda environment once per container. */
 export function getYouTubeConfig(): YouTubeConfig {
@@ -180,6 +184,11 @@ export function getScheduleConfig(): ScheduleConfig {
     };
   }
   return scheduleConfig;
+}
+
+export function getPlaylistsSyncConfig(): PlaylistsSyncConfig {
+  playlistsSyncConfig ??= toGoogleAuthConfig(readEnv(GoogleAuthEnv));
+  return playlistsSyncConfig;
 }
 
 function toGoogleAuthConfig(

@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GoogleApiError } from '../../../../src/youtube/infrastructure/google-http';
 import {
+  listMyPlaylists,
+  listPlaylistEntries,
   listSubscribedAmong,
   listSubscriptions,
   listVideos,
+  listVideosAsUser,
   parseDuration
 } from '../../../../src/youtube/infrastructure/youtube-data-api';
 
@@ -133,5 +136,79 @@ describe('listSubscribedAmong', () => {
   it('treats a missing items list as none subscribed', async () => {
     answer(200, {});
     expect(await listSubscribedAmong('token', ['c1'])).toEqual(new Set());
+  });
+});
+
+describe('listVideosAsUser', () => {
+  it('sends the token, not a key', async () => {
+    answer(200, { items: [video] });
+    expect(await listVideosAsUser('token', ['v1'])).toHaveLength(1);
+    const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+    expect(new URL(url as string).searchParams.has('key')).toBe(false);
+    expect((init?.headers as Record<string, string>)['authorization']).toBe(
+      'Bearer token'
+    );
+  });
+});
+
+describe('listMyPlaylists', () => {
+  it('maps playlists, privacy included', async () => {
+    answer(200, {
+      nextPageToken: 'p2',
+      items: [
+        {
+          id: 'PL1',
+          snippet: {
+            title: 'Learn',
+            thumbnails: { high: { url: 'https://i.ytimg.com/h.jpg' } }
+          },
+          status: { privacyStatus: 'unlisted' }
+        },
+        { id: 'PL2', snippet: { title: 'Sports' } }
+      ]
+    });
+    expect(await listMyPlaylists('token')).toEqual({
+      items: [
+        {
+          id: 'PL1',
+          title: 'Learn',
+          thumbnailUrl: 'https://i.ytimg.com/h.jpg',
+          privacy: 'unlisted'
+        },
+        // No status: counted as private, never more visible than YouTube says.
+        { id: 'PL2', title: 'Sports', privacy: 'private' }
+      ],
+      nextPageToken: 'p2'
+    });
+    const url = new URL(vi.mocked(fetch).mock.calls[0]?.[0] as string);
+    expect(url.searchParams.get('mine')).toBe('true');
+  });
+});
+
+describe('listPlaylistEntries', () => {
+  const entry = (videoId: string, owner?: string) => ({
+    snippet: owner ? { videoOwnerChannelId: owner } : {},
+    contentDetails: { videoId }
+  });
+
+  it('keeps the shown videos and counts the hidden ones', async () => {
+    answer(200, { items: [entry('v1', 'c1'), entry('v2'), entry('v3', 'c2')] });
+    expect(await listPlaylistEntries('token', 'PL1')).toEqual({
+      videoIds: ['v1', 'v3'],
+      hidden: 1,
+      nextPageToken: null
+    });
+  });
+
+  it('returns null for a playlist that is gone', async () => {
+    answer(404, { error: { errors: [{ reason: 'playlistNotFound' }] } });
+    expect(await listPlaylistEntries('token', 'PL1')).toBeNull();
+  });
+
+  it('throws other errors', async () => {
+    answer(403, { error: { errors: [{ reason: 'quotaExceeded' }] } });
+    await expect(listPlaylistEntries('token', 'PL1')).rejects.toBeInstanceOf(
+      GoogleApiError
+    );
   });
 });

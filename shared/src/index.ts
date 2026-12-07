@@ -69,3 +69,34 @@ export type SyncRunResponse = {
   /** Why the last run failed: 'reconnect', 'quota' or 'timeout'. */
   error?: string;
 };
+
+/** Who can see a playlist on its source. */
+export type CollectionPrivacy = 'public' | 'unlisted' | 'private';
+
+/** A list of items the user made on a source: a YouTube playlist today. */
+export type Collection = {
+  /** '<source>#<id>', for example 'youtube#PLxxxx'. */
+  id: string;
+  source: Source;
+  title: string;
+  thumbnailUrl?: string;
+  privacy: CollectionPrivacy;
+  /** Videos Agreg can show. */
+  itemCount: number;
+  /** Private or deleted videos of others: listed by YouTube, not shown. */
+  unavailableCount: number;
+};
+
+/** GET /library/collections: every collection, in the source's order. */
+export type CollectionsResponse = {
+  items: Collection[];
+  /** The last library refresh, same shape as the subscription sync. */
+  sync: SyncRunResponse;
+};
+
+/** GET /library/collections/{source}/{externalId}/items: one page. */
+export type CollectionItemsResponse = {
+  collection: Collection;
+  items: FeedItem[];
+  nextCursor: string | null;
+};

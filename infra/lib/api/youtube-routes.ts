@@ -1,4 +1,3 @@
-import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import type * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
@@ -8,6 +7,7 @@ import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations
 import { Construct } from 'constructs';
 import { getGoogleSecrets } from '../shared/google';
 import { createLogGroup } from '../shared/logs';
+import { apiEntry } from '../shared/paths';
 
 export type YoutubeRoutesProps = {
   stage: 'dev' | 'prod';
@@ -36,10 +36,7 @@ export class YoutubeRoutes extends Construct {
 
     const fn = new NodejsFunction(this, 'Fn', {
       functionName: fnName,
-      entry: path.join(
-        import.meta.dirname,
-        '../../../apps/api/src/youtube/entrypoints/youtube-handler.ts'
-      ),
+      entry: apiEntry('youtube/entrypoints/youtube-handler.ts'),
       handler: 'handler',
       runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,

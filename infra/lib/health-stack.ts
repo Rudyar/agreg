@@ -1,9 +1,9 @@
-import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import type { Construct } from 'constructs';
+import { apiEntry } from './shared/paths';
 
 export type HealthStackProps = {
   stage: 'dev' | 'prod';
@@ -27,10 +27,7 @@ export class HealthStack extends cdk.Stack {
 
     const fn = new NodejsFunction(this, 'Fn', {
       functionName: fnName,
-      entry: path.join(
-        import.meta.dirname,
-        '../../apps/api/src/health/entrypoints/health-handler.ts'
-      ),
+      entry: apiEntry('health/entrypoints/health-handler.ts'),
       handler: 'handler',
       runtime: cdk.aws_lambda.Runtime.NODEJS_24_X,
       architecture: cdk.aws_lambda.Architecture.ARM_64,

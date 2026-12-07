@@ -1,4 +1,3 @@
-import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
@@ -8,6 +7,7 @@ import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations
 import { Construct } from 'constructs';
 import { getWebHookSecret } from '../shared/google';
 import { createLogGroup } from '../shared/logs';
+import { apiEntry } from '../shared/paths';
 
 export type WebhookRoutesProps = {
   stage: 'dev' | 'prod';
@@ -30,10 +30,7 @@ export class WebhookRoutes extends Construct {
 
     const fn = new NodejsFunction(this, 'Fn', {
       functionName: fnName,
-      entry: path.join(
-        import.meta.dirname,
-        '../../../apps/api/src/youtube/entrypoints/webhooks-handler.ts'
-      ),
+      entry: apiEntry('youtube/entrypoints/webhooks-handler.ts'),
       handler: 'handler',
       runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,

@@ -7,7 +7,6 @@ import type * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import { QueueWorker } from './queue-worker';
 import { apiEntry } from '../shared/paths';
-import { getGoogleSecrets } from '../shared/google';
 
 export type UserSyncWorkerProps = {
   stage: 'dev' | 'prod';
@@ -17,6 +16,8 @@ export type UserSyncWorkerProps = {
   googleClientId: string;
   youtubeApiKey: ssm.IStringParameter;
   videoDetailsQueue: sqs.IQueue;
+  googleClientSecret: ssm.IStringParameter;
+  googleTokenKey: ssm.IStringParameter;
 };
 
 export function createUserSyncWorker(
@@ -30,9 +31,10 @@ export function createUserSyncWorker(
     eventBus,
     googleClientId,
     youtubeApiKey,
-    videoDetailsQueue
+    videoDetailsQueue,
+    googleClientSecret,
+    googleTokenKey
   } = props;
-  const { googleClientSecret, googleTokenKey } = getGoogleSecrets(scope, stage);
 
   const worker = new QueueWorker(scope, 'UserSync', {
     stage,

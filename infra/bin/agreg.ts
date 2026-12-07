@@ -54,5 +54,6 @@ new ApiStack(app, `ApiStack-${stage}`, {
   userPoolClient: authStack.userPoolClient,
   googleClientId: env.googleClientId,
   userSyncQueue: workersStack.userSync,
-  videoDetailsQueue: workersStack.videoDetails
+  videoDetailsQueue: workersStack.videoDetails,
+  playlistsSyncQueue: workersStack.playlistsSync
 });

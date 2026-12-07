@@ -7,6 +7,7 @@ import { FeedRoutes } from './api/feed-routes';
 import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { YoutubeRoutes } from './api/youtube-routes';
 import { WebhookRoutes } from './api/webhook-routes';
+import { LibraryRoutes } from './api/library-routes';
 
 export type ApiStackProps = {
   stage: 'dev' | 'prod';
@@ -16,6 +17,7 @@ export type ApiStackProps = {
   googleClientId: string;
   userSyncQueue: cdk.aws_sqs.IQueue;
   videoDetailsQueue: cdk.aws_sqs.IQueue;
+  playlistsSyncQueue: cdk.aws_sqs.IQueue;
 } & cdk.StackProps;
 
 export class ApiStack extends cdk.Stack {
@@ -48,14 +50,14 @@ export class ApiStack extends cdk.Stack {
       }
     });
 
-    // === FEED LAMBDA === //
+    // === FEED === //
     new FeedRoutes(this, 'Feed', {
       stage,
       table,
       httpApi
     });
 
-    // === YOUTUBE LAMBDA === //
+    // === YOUTUBE === //
     new YoutubeRoutes(this, 'Youtube', {
       stage,
       table,
@@ -64,12 +66,20 @@ export class ApiStack extends cdk.Stack {
       userSyncQueue: props.userSyncQueue
     });
 
-    // === WEBHOOK LAMBDA === //
+    // === WEBHOOK === //
     new WebhookRoutes(this, 'Webhook', {
       stage,
       table,
       httpApi,
       videoDetailsQueue: props.videoDetailsQueue
+    });
+
+    // === LIBRARY === //
+    new LibraryRoutes(this, 'Library', {
+      stage,
+      table,
+      httpApi,
+      playlistsSyncQueue: props.playlistsSyncQueue
     });
 
     cdk.Tags.of(this).add('project', 'agreg');

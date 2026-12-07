@@ -10,6 +10,7 @@ export type EventRulesProps = {
   eventBus: events.IEventBus;
   hubJobsQueue: sqs.IQueue;
   userSyncQueue: sqs.IQueue;
+  playlistsSyncQueue: sqs.IQueue;
 };
 
 export function createEventRules(scope: Construct, props: EventRulesProps) {
@@ -38,6 +39,9 @@ export function createEventRules(scope: Construct, props: EventRulesProps) {
     },
     targets: [
       new targets.SqsQueue(userSyncQueue, {
+        message: events.RuleTargetInput.fromEventPath('$.detail')
+      }),
+      new targets.SqsQueue(props.playlistsSyncQueue, {
         message: events.RuleTargetInput.fromEventPath('$.detail')
       })
     ]

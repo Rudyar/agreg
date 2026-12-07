@@ -5,12 +5,13 @@ import type * as sqs from 'aws-cdk-lib/aws-sqs';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
 import type { Construct } from 'constructs';
-import { getYoutubeApiKey } from './shared/google';
+import { getGoogleSecrets, getYoutubeApiKey } from './shared/google';
 import { createVideoDetailsWorker } from './workers/video-details';
 import { createUserSyncWorker } from './workers/user-sync';
 import { createHubJobsWorker } from './workers/hub-jobs';
 import { createEventRules } from './workers/event-rules';
 import { DailySchedule } from './workers/daily-schedule';
+import { createPlaylistsSyncWorker } from './workers/playlists-sync';
 
 export type WorkersStackProps = {
   stage: 'dev' | 'prod';
@@ -22,6 +23,7 @@ export type WorkersStackProps = {
 export class WorkersStack extends cdk.Stack {
   public readonly userSync: sqs.IQueue;
   public readonly videoDetails: sqs.IQueue;
+  public readonly playlistsSync: sqs.IQueue;
 
   constructor(scope: Construct, id: string, props: WorkersStackProps) {
     super(scope, id, props);
@@ -38,6 +40,10 @@ export class WorkersStack extends cdk.Stack {
     });
 
     const youtubeApiKey = getYoutubeApiKey(this, stage);
+    const { googleClientSecret, googleTokenKey } = getGoogleSecrets(
+      this,
+      stage
+    );
 
     const videoDetails = createVideoDetailsWorker(this, {
       stage,
@@ -53,7 +59,18 @@ export class WorkersStack extends cdk.Stack {
       eventBus,
       googleClientId,
       youtubeApiKey,
-      videoDetailsQueue: videoDetails.queue
+      videoDetailsQueue: videoDetails.queue,
+      googleClientSecret,
+      googleTokenKey
+    });
+
+    const playlistsSync = createPlaylistsSyncWorker(this, {
+      stage,
+      table,
+      alertsTopic,
+      googleClientId,
+      googleClientSecret,
+      googleTokenKey
     });
 
     const hubJobs = createHubJobsWorker(this, { stage, table, alertsTopic });
@@ -62,7 +79,8 @@ export class WorkersStack extends cdk.Stack {
       stage,
       eventBus,
       hubJobsQueue: hubJobs.queue,
-      userSyncQueue: userSync.queue
+      userSyncQueue: userSync.queue,
+      playlistsSyncQueue: playlistsSync.queue
     });
 
     new DailySchedule(this, 'DailySchedule', {
@@ -77,6 +95,7 @@ export class WorkersStack extends cdk.Stack {
 
     this.userSync = userSync.queue;
     this.videoDetails = videoDetails.queue;
+    this.playlistsSync = playlistsSync.queue;
 
     new cdk.CfnOutput(this, 'EventBusName', {
       value: eventBus.eventBusName

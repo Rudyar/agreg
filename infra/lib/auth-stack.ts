@@ -4,6 +4,8 @@ import type { Construct } from 'constructs';
 
 export type AuthStackProps = {
   stage: 'dev' | 'prod';
+  googleClientId: string;
+  googleClientSecret: string;
 } & cdk.StackProps;
 
 export class AuthStack extends cdk.Stack {
@@ -35,11 +37,11 @@ export class AuthStack extends cdk.Stack {
       'GoogleProvider',
       {
         userPool: newUserPool,
-        clientId: process.env['GOOGLE_CLIENT_ID'] ?? '',
-        // Plain text in the template, as before. Cognito does not accept an
-        // SSM SecureString reference here.
+        clientId: props.googleClientId,
+        // Read from SSM at synth time. Still plain text in the template:
+        // Cognito does not support ssm-secure dynamic references.
         clientSecretValue: cdk.SecretValue.unsafePlainText(
-          process.env['GOOGLE_CLIENT_SECRET'] ?? ''
+          props.googleClientSecret
         ),
         scopes: ['profile', 'email', 'openid'],
         attributeMapping: {

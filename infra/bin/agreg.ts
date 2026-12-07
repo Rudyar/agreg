@@ -5,6 +5,7 @@ import { StorageStack } from '../lib/storage-stack';
 import { ApiStack } from '../lib/api-stack';
 import { AuthStack } from '../lib/auth-stack';
 import { WorkersStack } from '../lib/workers-stack';
+import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 
 process.loadEnvFile('../.env');
 
@@ -28,6 +29,18 @@ if (!env.account || !env.region || !env.googleClientId || !env.alertEmail) {
   throw new Error('Required environment variables must be set.');
 }
 
+const ssmClient = new SSMClient({ region: env.region });
+const { Parameter } = await ssmClient.send(
+  new GetParameterCommand({
+    Name: `/agreg/${stage}/google/client-secret`,
+    WithDecryption: true
+  })
+);
+const googleClientSecret = Parameter?.Value;
+if (!googleClientSecret) {
+  throw new Error(`Missing /agreg/${stage}/google/client-secret in SSM.`);
+}
+
 new HealthStack(app, `HealthStack-${stage}`, {
   stage
 });
@@ -44,7 +57,9 @@ const workersStack = new WorkersStack(app, `WorkersStack-${stage}`, {
 });
 
 const authStack = new AuthStack(app, `AuthStack-${stage}`, {
-  stage
+  stage,
+  googleClientId: env.googleClientId,
+  googleClientSecret
 });
 
 new ApiStack(app, `ApiStack-${stage}`, {

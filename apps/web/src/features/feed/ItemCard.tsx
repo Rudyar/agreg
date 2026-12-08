@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { playerLink } from '@/features/player/usePlayer';
+import { WatchProgress } from '@/features/progress/WatchProgress';
 import { formatDuration, formatRelative } from '@/lib/format';
 
 /** Same rule as the API: Shorts last 3 minutes at most. */
@@ -13,7 +14,7 @@ export function ItemCard({ item }: { item: FeedItem }) {
   return (
     <article>
       <Link {...playerLink(item.id)} className="grid gap-3">
-        <div className="relative">
+        <div className="relative overflow-hidden rounded-lg">
           {item.thumbnailUrl ? (
             <img
               src={item.thumbnailUrl}
@@ -35,6 +36,7 @@ export function ItemCard({ item }: { item: FeedItem }) {
               {formatDuration(item.durationSeconds)}
             </Badge>
           )}
+          <WatchProgress item={item} />
         </div>
         <h3 className="line-clamp-2 font-medium">{item.title}</h3>
       </Link>

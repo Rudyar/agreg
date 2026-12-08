@@ -12,6 +12,8 @@ type ApiFetchOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   signal?: AbortSignal;
+  /** Let the request finish even if the page closes (small bodies only). */
+  keepalive?: boolean;
 };
 
 /**
@@ -53,7 +55,8 @@ function send(path: string, accessToken: string, options: ApiFetchOptions) {
     method: options.method ?? 'GET',
     headers,
     body: options.body === undefined ? null : JSON.stringify(options.body),
-    signal: options.signal ?? null
+    signal: options.signal ?? null,
+    keepalive: options.keepalive ?? false
   });
 }
 

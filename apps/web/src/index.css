@@ -29,6 +29,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-progress: var(--progress);
 }
 
 :root {
@@ -52,6 +53,8 @@
   --border: #e7e6e3;
   --input: #e0ded9;
   --ring: #a3a29e;
+  /* Red of the design canvas, for watch progress bars only. */
+  --progress: #e5484d;
 }
 
 .dark {
@@ -74,6 +77,7 @@
   --border: #2e2e2b;
   --input: #3a3a37;
   --ring: #6b6a66;
+  --progress: #e5484d;
 }
 
 @layer base {

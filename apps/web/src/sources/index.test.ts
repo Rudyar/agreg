@@ -21,8 +21,6 @@ describe('urls', () => {
   it('builds YouTube links', () => {
     const youtube = sourceOf('youtube');
     expect(youtube.itemUrl('abc')).toBe('https://www.youtube.com/watch?v=abc');
-    expect(youtube.embedUrl('abc')).toMatch(
-      /^https:\/\/www\.youtube-nocookie\.com\/embed\/abc\?/
-    );
+    expect(youtube.Player).not.toBeNull();
   });
 });

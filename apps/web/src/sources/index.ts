@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import type { Source } from '@agreg/shared';
 import { youtube } from './youtube';
 
@@ -13,8 +14,24 @@ export type SourceInfo = {
   creatorUrl: (externalId: string) => string;
   /** Link to a collection (playlist) on the source. */
   collectionUrl: (externalId: string) => string;
-  /** URL of the in-app player, or null when the source has none. */
-  embedUrl: (externalId: string) => string | null;
+  /** The in-app player, or null when the source has none. */
+  Player: ComponentType<PlayerProps> | null;
+};
+
+/** What every in-app player gets, whatever the source. */
+export type PlayerProps = {
+  externalId: string;
+  title: string;
+  /** Where to start, in seconds: the resume position. */
+  startSeconds: number;
+  /**
+   * Where the user is. 'tick' while playing (every few seconds), the others
+   * when it is worth saving at once.
+   */
+  onProgress: (
+    positionSeconds: number,
+    event: 'tick' | 'pause' | 'end' | 'close'
+  ) => void;
 };
 
 const SOURCES: Record<Source, SourceInfo> = { youtube };

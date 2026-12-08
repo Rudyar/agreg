@@ -8,6 +8,7 @@ import { HttpUserPoolAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers
 import { YoutubeRoutes } from './api/youtube-routes';
 import { WebhookRoutes } from './api/webhook-routes';
 import { LibraryRoutes } from './api/library-routes';
+import { ProgressRoutes } from './api/progress-routes';
 
 export type ApiStackProps = {
   stage: 'dev' | 'prod';
@@ -48,6 +49,7 @@ export class ApiStack extends cdk.Stack {
         allowMethods: [
           apigwv2.CorsHttpMethod.GET,
           apigwv2.CorsHttpMethod.POST,
+          apigwv2.CorsHttpMethod.PUT,
           apigwv2.CorsHttpMethod.DELETE
         ]
       }
@@ -84,6 +86,13 @@ export class ApiStack extends cdk.Stack {
       table,
       httpApi,
       playlistsSyncQueue: props.playlistsSyncQueue
+    });
+
+    // === PROGRESS === //
+    new ProgressRoutes(this, 'Progress', {
+      stage,
+      table,
+      httpApi
     });
 
     cdk.Tags.of(this).add('project', 'agreg');

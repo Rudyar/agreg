@@ -7,8 +7,9 @@ import { AuthStack } from '../lib/auth-stack';
 import { WorkersStack } from '../lib/workers-stack';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import { WebStack } from '../lib/web-stack';
+import { existsSync } from 'node:fs';
 
-process.loadEnvFile('../.env');
+if (existsSync('../.env')) process.loadEnvFile('../.env');
 
 const app = new cdk.App();
 const webOrigins = ['http://localhost:5173', process.env['WEB_ORIGIN']].filter(

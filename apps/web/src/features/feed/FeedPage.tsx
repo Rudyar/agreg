@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { CircleAlert, RefreshCw } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,42 +16,21 @@ import { groupByDay } from './groupByDay';
 import { ItemCard, ItemCardSkeleton } from './ItemCard';
 import { LoadMore } from './LoadMore';
 import { useFeed } from './useFeed';
-import { useSync } from './useSync';
 
 export function FeedPage() {
-  const { state, retry, refresh, loadMore } = useFeed();
-  const sync = useSync(() => void refresh());
+  const { state, retry, loadMore } = useFeed();
   const { connection } = useYouTubeConnection();
   const youtube =
     connection.status === 'ready' ? connection.connection.status : null;
 
   return (
     <main className="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-8">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Feed</h1>
-          <p className="text-sm text-muted-foreground">
-            New videos from the channels you follow
-          </p>
-        </div>
-        {youtube !== 'not_connected' && (
-          <Button
-            variant="outline"
-            disabled={sync.running}
-            onClick={() => void sync.start()}
-          >
-            <RefreshCw className={sync.running ? 'animate-spin' : undefined} />
-            {sync.running ? 'Syncing…' : 'Sync'}
-          </Button>
-        )}
+      <div>
+        <h1 className="text-2xl font-semibold">Feed</h1>
+        <p className="text-sm text-muted-foreground">
+          New videos from the channels you follow
+        </p>
       </div>
-
-      {sync.message && (
-        <Alert variant="destructive">
-          <CircleAlert />
-          <AlertDescription>{sync.message}</AlertDescription>
-        </Alert>
-      )}
 
       {youtube === 'needs_reconnect' && (
         <Alert>
@@ -90,10 +69,7 @@ export function FeedPage() {
       )}
 
       {state.status === 'ready' && state.items.length === 0 && (
-        <EmptyFeed
-          notConnected={youtube === 'not_connected'}
-          syncing={sync.running}
-        />
+        <EmptyFeed notConnected={youtube === 'not_connected'} />
       )}
 
       {state.status === 'ready' &&
@@ -129,13 +105,7 @@ export function FeedPage() {
   );
 }
 
-function EmptyFeed({
-  notConnected,
-  syncing
-}: {
-  notConnected: boolean;
-  syncing: boolean;
-}) {
+function EmptyFeed({ notConnected }: { notConnected: boolean }) {
   return (
     <Card className="mx-auto w-full max-w-md">
       <CardHeader>
@@ -145,9 +115,7 @@ function EmptyFeed({
         <CardDescription>
           {notConnected
             ? 'Agreg shows the latest videos from the channels you subscribe to.'
-            : syncing
-              ? 'Importing your subscriptions. Videos appear in a moment.'
-              : 'Press Sync to import the latest videos from your subscriptions.'}
+            : 'Your subscriptions are imported in the background, so videos appear within a few minutes. To force it, use Sync now in Settings.'}
         </CardDescription>
       </CardHeader>
       {notConnected && (

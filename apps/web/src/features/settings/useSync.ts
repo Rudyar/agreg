@@ -1,44 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { SyncRunResponse } from '@agreg/shared';
 import { ApiError, SessionExpiredError, isAbortError } from '@/api/errors';
 import * as youtube from '@/api/youtube';
 
 const POLL_MS = 2000;
-/**
- * "done" means the videos are queued, not yet written: video-details runs
- * right after. So the feed reloads now, then twice more.
- */
-const FOLLOW_UP_RELOADS_MS = [4000, 10_000];
 
 /**
- * The Sync button: queue a sync, then poll its status until it ends.
- * Calls onDone after a successful run so the feed can reload.
+ * The Sync now button of Settings: queue a sync, then poll its status until
+ * it ends. The WebSub webhook and the daily job keep the feed current; this
+ * is for forcing it, after following a channel for example.
  */
-export function useSync(onDone: () => void) {
+export function useSync() {
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const onDoneRef = useRef(onDone);
-  useEffect(() => {
-    onDoneRef.current = onDone;
-  });
-
-  // Follow-up reloads, cancelled if the screen goes away.
-  const timersRef = useRef<number[]>([]);
-  useEffect(
-    () => () => {
-      timersRef.current.forEach(clearTimeout);
-    },
-    []
-  );
-  const finish = useCallback(() => {
-    onDoneRef.current();
-    timersRef.current.forEach(clearTimeout);
-    timersRef.current = FOLLOW_UP_RELOADS_MS.map(delay =>
-      window.setTimeout(() => {
-        onDoneRef.current();
-      }, delay)
-    );
-  }, []);
+  const [done, setDone] = useState(false);
 
   // A sync may already be running, for example right after a connect.
   useEffect(() => {
@@ -67,7 +42,7 @@ export function useSync(onDone: () => void) {
           setRunning(false);
           if (result.status === 'done') {
             setMessage(null);
-            finish();
+            setDone(true);
           } else if (result.status === 'failed') {
             setMessage(failureMessage(result.error));
           }
@@ -82,10 +57,11 @@ export function useSync(onDone: () => void) {
       clearInterval(timer);
       controller.abort();
     };
-  }, [running, finish]);
+  }, [running]);
 
   const start = useCallback(async () => {
     setMessage(null);
+    setDone(false);
     try {
       await youtube.requestSync();
       setRunning(true);
@@ -103,7 +79,7 @@ export function useSync(onDone: () => void) {
     }
   }, []);
 
-  return { running, message, start };
+  return { running, done, message, start };
 }
 
 function isActive(result: SyncRunResponse) {

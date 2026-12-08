@@ -11,3 +11,6 @@ infra/cdk.out/
 .env.local.json
 .env.local
 apps/api/scripts/*
+
+# Claude Code personal settings
+.claude/settings.local.json

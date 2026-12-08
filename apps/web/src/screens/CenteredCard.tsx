@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AgregMark } from '@/components/brand/AgregMark';
 import {
   Card,
   CardContent,
@@ -19,6 +20,7 @@ export function CenteredCard({ title, description, children }: Props) {
     <main className="flex min-h-svh items-center justify-center p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
+          <AgregMark className="mb-4 size-10" />
           <CardTitle>{title}</CardTitle>
           {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>

@@ -23,7 +23,10 @@ export function SignInScreen() {
   };
 
   return (
-    <CenteredCard title="Agreg" description="Sign in to see your feed.">
+    <CenteredCard
+      title="Everything you follow, in one feed"
+      description="Sign in to see your feed."
+    >
       <div className="grid gap-4">
         {reason === 'expired' && (
           <Alert>

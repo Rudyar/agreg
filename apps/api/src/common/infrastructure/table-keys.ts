@@ -11,6 +11,7 @@
 //   ITEM#<itemId>               META                             item (a video)
 //   USER#<userId>               COLLECTION#<collectionId>        collection (a playlist)
 //   USER#<userId>               LIBRARY#youtube                  library refresh (status)
+//   USER#<userId>               PROGRESS#<itemId>                watch progress (position, watched)
 //
 // GSI1 (KEYS_ONLY, sparse): GSI1PK = CREATOR#youtube#<channelId>,
 // GSI1SK = USER#<userId>, only on follow rows: the followers of a channel.
@@ -49,6 +50,12 @@ export const COLLECTION_PREFIX = 'COLLECTION#';
 export const collectionSk = (collectionId: string) =>
   `${COLLECTION_PREFIX}${collectionId}`;
 export const LIBRARY_SYNC_SK = 'LIBRARY#youtube';
+
+/** Written by the player only, never by a sync. */
+export const progressKey = (userId: string, itemId: string) => ({
+  PK: userPk(userId),
+  SK: `PROGRESS#${itemId}`
+});
 
 export const GSI1 = 'GSI1';
 

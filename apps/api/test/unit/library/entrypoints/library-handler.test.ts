@@ -9,6 +9,7 @@ import {
   getLibrarySync,
   queueLibrarySync
 } from '../../../../src/library/infrastructure/library-sync-repository';
+import { getProgress } from '../../../../src/progress/infrastructure/progress-repository';
 import { getConnection } from '../../../../src/youtube/connection/infrastructure/connection-repository';
 
 vi.mock('../../../../src/common/infrastructure/sqs', () => ({
@@ -29,6 +30,9 @@ vi.mock(
     getLibrarySync: vi.fn()
   })
 );
+vi.mock('../../../../src/progress/infrastructure/progress-repository', () => ({
+  getProgress: vi.fn()
+}));
 vi.mock(
   '../../../../src/youtube/connection/infrastructure/connection-repository',
   () => ({ getConnection: vi.fn() })
@@ -80,6 +84,7 @@ const item = (itemId: string) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(getProgress).mockResolvedValue(new Map());
   vi.mocked(getConnection).mockResolvedValue({
     status: 'connected',
     channelId: 'UC0',
@@ -113,6 +118,41 @@ describe('library handler', () => {
     expect(body.collection.itemCount).toBe(2);
     expect(body.nextCursor).toBeNull();
     expect(getCollection).toHaveBeenCalledWith('table', 'u1', 'youtube#PL1');
+  });
+
+  it('adds the progress of the items the user opened', async () => {
+    vi.mocked(getCollection).mockResolvedValue(stored);
+    vi.mocked(getItems).mockResolvedValue(
+      new Map([
+        ['youtube#a', item('youtube#a')],
+        ['youtube#b', item('youtube#b')]
+      ])
+    );
+    vi.mocked(getProgress).mockResolvedValue(
+      new Map([
+        [
+          'youtube#b',
+          {
+            itemId: 'youtube#b',
+            positionSeconds: 120,
+            watched: false,
+            updatedAt: '2026-12-07T10:00:00.000Z'
+          }
+        ]
+      ])
+    );
+    const response = await request(itemsRoute, {
+      pathParameters: { source: 'youtube', externalId: 'PL1' }
+    });
+    const body = JSON.parse(response.body) as {
+      items: { id: string; progress?: { positionSeconds: number } }[];
+    };
+    expect(body.items[0]?.progress).toBeUndefined();
+    expect(body.items[1]?.progress?.positionSeconds).toBe(120);
+    expect(getProgress).toHaveBeenCalledWith('table', 'u1', [
+      'youtube#a',
+      'youtube#b'
+    ]);
   });
 
   it('answers 404 for an odd id without reading the table', async () => {

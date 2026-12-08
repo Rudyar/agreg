@@ -6,6 +6,8 @@ import { InvalidCursorError } from '../domain/errors';
 import { toFeedItem } from '../domain/item';
 import { readFeedRows } from '../infrastructure/feed-rows-repository';
 import { getItems } from '../infrastructure/items-repository';
+import { withProgress } from '../../progress/domain/progress';
+import { getProgress } from '../../progress/infrastructure/progress-repository';
 
 export async function readFeed(
   tableName: string,
@@ -18,16 +20,17 @@ export async function readFeed(
   if (cursor && !startKey) throw new InvalidCursorError();
 
   const page = await readFeedRows(tableName, userId, startKey);
-  const items = await getItems(
-    tableName,
-    page.rows.map(row => row.itemId)
-  );
+  const itemIds = page.rows.map(row => row.itemId);
+  const [items, progress] = await Promise.all([
+    getItems(tableName, itemIds),
+    getProgress(tableName, userId, itemIds)
+  ]);
 
   return {
     // Keep the feed order. An Item missing would be a bug: skip, not crash.
     items: page.rows.flatMap(row => {
       const item = items.get(row.itemId);
-      return item ? [toFeedItem(item)] : [];
+      return item ? [withProgress(toFeedItem(item), progress)] : [];
     }),
     nextCursor: page.nextKey ? encodeCursor(page.nextKey) : null
   };

@@ -6,6 +6,8 @@ import type {
 } from '@agreg/shared';
 import { toFeedItem } from '../../feed/domain/item';
 import { getItems } from '../../feed/infrastructure/items-repository';
+import { withProgress } from '../../progress/domain/progress';
+import { getProgress } from '../../progress/infrastructure/progress-repository';
 import { toCollection } from '../domain/collection';
 import { pageOf } from '../domain/cursor';
 import { CollectionNotFoundError, InvalidCursorError } from '../domain/errors';
@@ -42,7 +44,10 @@ export async function readCollectionItems(
   const page = pageOf(collection.itemIds, cursor);
   if (!page) throw new InvalidCursorError();
 
-  const items = await getItems(tableName, page.ids);
+  const [items, progress] = await Promise.all([
+    getItems(tableName, page.ids),
+    getProgress(tableName, userId, page.ids)
+  ]);
   return {
     collection: toCollection({
       ...collection,
@@ -51,7 +56,7 @@ export async function readCollectionItems(
     // Keep the collection's order. A missing Item would be a bug: skip it.
     items: page.ids.flatMap(id => {
       const item = items.get(id);
-      return item ? [toFeedItem(item)] : [];
+      return item ? [withProgress(toFeedItem(item), progress)] : [];
     }),
     nextCursor: page.nextCursor
   };

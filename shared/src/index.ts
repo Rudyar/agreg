@@ -17,7 +17,31 @@ export type FeedItem = {
   thumbnailUrl?: string;
   publishedAt: string;
   durationSeconds: number;
+  /** Only once the user opened it, or marked it watched. */
+  progress?: ItemProgress;
 };
+
+/** Where the user stopped in an item, and whether they watched it. */
+export type ItemProgress = {
+  positionSeconds: number;
+  watched: boolean;
+  updatedAt: string;
+};
+
+/** 24 hours: longer than any video, catches garbage. */
+const MAX_POSITION_SECONDS = 24 * 3600;
+
+/**
+ * Body of PUT /progress/{source}/{externalId}: either where the player is
+ * (sets watched near the end) or the watched toggle (unwatched rewinds).
+ */
+export const SaveProgressRequest = z.union([
+  z.strictObject({
+    positionSeconds: z.number().min(0).max(MAX_POSITION_SECONDS)
+  }),
+  z.strictObject({ watched: z.boolean() })
+]);
+export type SaveProgressRequest = z.infer<typeof SaveProgressRequest>;
 
 export type FeedResponse = {
   items: FeedItem[];

@@ -8,6 +8,7 @@ import { WorkersStack } from '../lib/workers-stack';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import { WebStack } from '../lib/web-stack';
 import { existsSync } from 'node:fs';
+import { PipelineStack } from '../lib/pipeline-stack';
 
 if (existsSync('../.env')) process.loadEnvFile('../.env');
 
@@ -83,4 +84,8 @@ const apiStack = new ApiStack(app, `ApiStack-${stage}`, {
 new WebStack(app, `WebStack-${stage}`, {
   stage,
   httpApi: apiStack.httpApi
+});
+
+new PipelineStack(app, `PipelineStack`, {
+  stage
 });
